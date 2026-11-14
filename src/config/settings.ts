@@ -9,6 +9,10 @@ export const settings = {
     rssEnabled: true,
     rssLimit: 5,
   },
+  header: {
+    // Order the available header actions here, or remove items to hide them.
+    menu: ["rss", "search", "theme"] as const,
+  },
   gallery: {
     rowHeight: 240,
     gap: 8,
