@@ -20,10 +20,8 @@ const { photos } = Astro.props;
       data-pswp-height={photo.height}
       data-tags={photo.tags.join(" ").toLowerCase()}
       data-date={photo.takenAt ?? ""}
-      data-camera={(photo.camera ?? "").toLowerCase()}
-      data-lens={(photo.lens ?? "").toLowerCase()}
-      data-camera-label={photo.camera ?? ""}
-      data-lens-label={photo.lens ?? ""}
+      data-camera={photo.camera ?? ""}
+      data-lens={photo.lens ?? ""}
       data-title={photo.title}
       data-description={photo.description}
       style={`--photo-ratio:${photo.ratio}`}
@@ -46,7 +44,6 @@ const { photos } = Astro.props;
   const galleryElement = document.querySelector<HTMLElement>("#photo-gallery");
 
   if (galleryElement) {
-    const photoLinks = Array.from(galleryElement.querySelectorAll<HTMLAnchorElement>("a"));
     const lightbox = new PhotoSwipeLightbox({
       gallery: galleryElement,
       children: "a",
@@ -77,19 +74,29 @@ const { photos } = Astro.props;
           element.append(main, secondary);
 
           const updateCaption = () => {
-            const link = photoLinks[instance.currIndex];
-            if (!link) return;
-            const camera = link.dataset.cameraLabel || "";
-            const lens = link.dataset.lensLabel || "";
+            const currentElement = instance.currSlide?.data.element as HTMLElement | undefined;
+            const currentLink = currentElement?.matches("a")
+              ? currentElement as HTMLAnchorElement
+              : photoLinks[instance.currIndex];
+
+            if (!currentLink) {
+              element.hidden = true;
+              return;
+            }
+
+            const camera = currentLink.dataset.camera?.trim() || "";
+            const lens = currentLink.dataset.lens?.trim() || "";
             const cameraAndLens = [camera, lens].filter(Boolean).join(" / ");
-            const title = link.dataset.title || "";
-            const description = link.dataset.description || "";
+            const title = currentLink.dataset.title?.trim() || "";
+            const description = currentLink.dataset.description?.trim() || "";
+
             main.textContent = cameraAndLens || title || description;
             secondary.textContent = cameraAndLens ? (title || description) : "";
             element.hidden = !main.textContent && !secondary.textContent;
           };
 
           instance.on("change", updateCaption);
+          instance.on("initialLayout", updateCaption);
           updateCaption();
         },
       });
