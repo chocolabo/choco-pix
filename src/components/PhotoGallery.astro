@@ -177,10 +177,11 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   </div>
 </dialog>
 
-<div class="photo-gallery" id="photo-gallery" style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
+<div class="photo-gallery" id="photo-gallery" data-load-batch-size={settings.gallery.loadBatchSize} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
   {photos.map((photo, index) => (
     <a
       class="photo-gallery__item"
+      hidden={index >= settings.gallery.loadBatchSize}
       href={photo.lightboxSrc}
       data-pswp-width={photo.width}
       data-pswp-height={photo.height}
@@ -201,13 +202,14 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         alt={photo.alt}
         width={photo.thumbnailWidth}
         height={photo.thumbnailHeight}
-        loading={index < settings.gallery.eagerCount ? "eager" : "lazy"}
+        loading={index < Math.min(settings.gallery.eagerCount, settings.gallery.loadBatchSize) ? "eager" : "lazy"}
         decoding="async"
       />
     </a>
   ))}
 </div>
 <p class="gallery-no-results" id="gallery-no-results" hidden>条件に一致する写真がありません。</p>
+<div class="gallery-load-sentinel" id="gallery-load-sentinel" aria-hidden="true"></div>
 
 <script>
   import PhotoSwipeLightbox from "photoswipe/lightbox";
@@ -230,10 +232,13 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   const resultCount = document.querySelector<HTMLElement>("#gallery-result-count");
   const noResults = document.querySelector<HTMLElement>("#gallery-no-results");
   const sortSelect = document.querySelector<HTMLSelectElement>("#gallery-sort");
+  const loadMoreSentinel = document.querySelector<HTMLElement>("#gallery-load-sentinel");
+  const loadBatchSize = Math.max(1, Number(galleryElement?.dataset.loadBatchSize) || 30);
 
   const originalOrder = new Map(photoLinks.map((link, index) => [link, index] as const));
   let sortedPhotoLinks = [...photoLinks];
   let activePhotoLinks = [...photoLinks];
+  let displayedPhotoCount = loadBatchSize;
 
   const normalizeSearch = (value: string) =>
     value.normalize("NFKC").toLocaleLowerCase("ja").trim().replace(/\s+/g, " ");
@@ -433,6 +438,12 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   });
 
   updateDateTriggerLabels();
+  const updateLoadMoreSentinel = () => {
+    if (loadMoreSentinel) {
+      loadMoreSentinel.hidden = displayedPhotoCount >= activePhotoLinks.length;
+    }
+  };
+
   const applyFilters = () => {
     const queryTokens = normalizeSearch(searchInput?.value ?? "").split(" ").filter(Boolean);
     const selectedTag = tagSelect?.value ?? "";
@@ -441,6 +452,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     const dateFrom = dateFromInput?.value ?? "";
     const dateTo = dateToInput?.value ?? "";
 
+    displayedPhotoCount = loadBatchSize;
     activePhotoLinks = [];
 
     sortedPhotoLinks.forEach((link) => {
@@ -453,7 +465,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       const matchesLens = !selectedLens || link.dataset.lens === selectedLens;
       const matchesStartDate = !dateFrom || (photoDate !== "" && photoDate >= dateFrom);
       const matchesEndDate = !dateTo || (photoDate !== "" && photoDate <= dateTo);
-      const isVisible =
+      const isMatch =
         matchesQuery &&
         matchesTag &&
         matchesCamera &&
@@ -461,14 +473,28 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         matchesStartDate &&
         matchesEndDate;
 
-      link.hidden = !isVisible;
-      if (isVisible) activePhotoLinks.push(link);
+      link.hidden = true;
+      if (isMatch) activePhotoLinks.push(link);
+    });
+
+    activePhotoLinks.forEach((link, index) => {
+      link.hidden = index >= displayedPhotoCount;
     });
 
     if (resultCount) {
       resultCount.textContent = activePhotoLinks.length + " / " + photoLinks.length + " photos";
     }
     if (noResults) noResults.hidden = activePhotoLinks.length > 0;
+    updateLoadMoreSentinel();
+  };
+
+  const loadNextBatch = () => {
+    const nextCount = Math.min(displayedPhotoCount + loadBatchSize, activePhotoLinks.length);
+    for (let index = displayedPhotoCount; index < nextCount; index += 1) {
+      activePhotoLinks[index].hidden = false;
+    }
+    displayedPhotoCount = nextCount;
+    updateLoadMoreSentinel();
   };
 
   const applySorting = () => {
@@ -543,6 +569,20 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   });
 
   applySorting();
+
+  if (loadMoreSentinel && typeof IntersectionObserver !== "undefined") {
+    const loadObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadNextBatch();
+    }, { rootMargin: "600px 0px" });
+    loadObserver.observe(loadMoreSentinel);
+  } else {
+    // Older browsers without IntersectionObserver still show the complete gallery.
+    activePhotoLinks.forEach((link) => {
+      link.hidden = false;
+    });
+    displayedPhotoCount = activePhotoLinks.length;
+    updateLoadMoreSentinel();
+  }
 
   if (galleryElement && photoLinks.length > 0) {
     const lightbox = new PhotoSwipeLightbox({
