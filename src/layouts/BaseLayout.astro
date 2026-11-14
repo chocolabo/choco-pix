@@ -5,6 +5,7 @@ interface Props { title?: string; description?: string }
 const { title, description = settings.site.description } = Astro.props;
 const pageTitle = title ? `${title} ${settings.site.titleSeparator} ${settings.site.name}` : settings.site.name;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? settings.site.url);
+const rssUrl = new URL("/rss.xml", Astro.site ?? settings.site.url);
 ---
 <!doctype html>
 <html lang={settings.site.lang}>
@@ -13,12 +14,16 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? settings.site.url);
 <meta name="generator" content={Astro.generator} /><title>{pageTitle}</title><meta name="description" content={description} />
 <link rel="canonical" href={canonical} /><meta property="og:type" content="website" /><meta property="og:site_name" content={settings.site.name} />
 <meta property="og:title" content={pageTitle} /><meta property="og:description" content={description} /><meta property="og:url" content={canonical} /><meta property="og:locale" content={settings.site.locale} />
+<link rel="alternate" type="application/rss+xml" title={`${settings.site.name} RSS Feed`} href={rssUrl} />
 <meta name="twitter:card" content="summary_large_image" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <script is:inline>(() => { const saved = localStorage.getItem("theme"); const preferred = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.dataset.theme = saved || preferred; })();</script>
 </head>
 <body><header class="site-header">
 <a class="site-title" href="/">{settings.site.name}</a>
 <div class="header-actions">
+<a class="rss-link" href="/rss.xml" aria-label="RSSフィード" title="RSSフィード">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19a1.5 1.5 0 1 0 0 .01M4 11a9 9 0 0 1 9 9M4 5a15 15 0 0 1 15 15" /></svg>
+</a>
 <button class="search-open" id="search-open" type="button" aria-label="写真を検索" title="写真を検索" aria-haspopup="dialog" aria-controls="photo-search-dialog">
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
 </button>
