@@ -72,6 +72,18 @@ RSS配信が有効な場合、撮影日時が記録されている写真を対�
 
 公開前に `src/config/settings.ts` と `astro.config.mjs` のサイトURLを実際の公開URLへ変更してください。現在は `https://example.com` が設定されています。
 
+## Header menu
+
+ヘッダーに表示する操作アイコンと順番は `src/config/settings.ts` の `settings.header.menu` で設定します。
+
+```ts
+header: {
+  menu: ["rss", "search", "theme"] as const,
+},
+```
+
+利用できる項目は `rss`（RSSフィード）、`search`（写真検索）、`theme`（テーマ切り替え）です。配列から項目を削除すると非表示になり、配列の順番を変更するとヘッダーでの表示順も変わります。RSSアイコンは `settings.site.rssEnabled` が `true` の場合に限り表示されます。
+
 ## Configuration
 
 サイト情報とギャラリー表示設定は `src/config/settings.ts` にまとめています。
