@@ -159,7 +159,7 @@ async function main() {
     photos.push({
       path: relativePath,
       fileName,
-      folderPath: path.dirname(relativePath) === "." ? "" : path.dirname(relativePath),
+      folderPath: path.posix.dirname(relativePath) === "." ? "" : path.posix.dirname(relativePath),
       camera: exif.camera || null,
       lens: exif.lens || null,
       aperture: exif.aperture || null,
