@@ -177,10 +177,6 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   </div>
 </dialog>
 
-<p class="gallery-result-count" id="gallery-result-count" role="status" aria-live="polite">
-  {photos.length}枚の写真
-</p>
-
 <div class="photo-gallery" id="photo-gallery" style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
   {photos.map((photo, index) => (
     <a
