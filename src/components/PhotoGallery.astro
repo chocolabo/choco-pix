@@ -140,6 +140,52 @@ const { photos } = Astro.props;
       });
     });
 
+    const applyLightboxTheme = () => {
+      const root = document.querySelector<HTMLElement>(".pswp--choco-gallery");
+      if (!root) return;
+
+      const isDark = document.documentElement.dataset.theme === "dark";
+      const theme = isDark
+        ? {
+            "--pswp-bg": "#151515",
+            "--pswp-icon-color": "#f5f5f5",
+            "--pswp-icon-color-secondary": "#151515",
+            "--pswp-icon-stroke-color": "#151515",
+            "--pswp-control-bg": "#292929",
+            "--pswp-caption-fg": "#ffffff",
+            "--pswp-caption-muted": "#e0e0e0",
+            "--pswp-thumbnail-border": "#ffffff",
+          }
+        : {
+            "--pswp-bg": "#ffffff",
+            "--pswp-icon-color": "#262626",
+            "--pswp-icon-color-secondary": "#ffffff",
+            "--pswp-icon-stroke-color": "#ffffff",
+            "--pswp-control-bg": "#ffffff",
+            "--pswp-caption-fg": "#171717",
+            "--pswp-caption-muted": "#333333",
+            "--pswp-thumbnail-border": "#171717",
+          };
+
+      for (const [name, value] of Object.entries(theme)) {
+        root.style.setProperty(name, value);
+      }
+
+      const background = root.querySelector<HTMLElement>(".pswp__bg");
+      if (background) background.style.backgroundColor = isDark ? "#151515" : "#ffffff";
+    };
+
+    lightbox.on("afterInit", applyLightboxTheme);
+    lightbox.on("openingAnimationStart", applyLightboxTheme);
+
+    const themeObserver = new MutationObserver(applyLightboxTheme);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    applyLightboxTheme();
+
     lightbox.init();
   }
 </script>
