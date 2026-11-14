@@ -62,7 +62,7 @@ EXIFから撮影日時・メーカー・カメラ・レンズ・絞り値・シ�
 
 ## Search and filters
 
-Open the search modal from the header search icon. The gallery supports keyword search across file names, titles, descriptions, tags, camera names, and lens names, plus filters for tag, camera, lens, and shooting-date range. Filtering runs immediately in the browser and updates the PhotoSwipe slide list to include only matching photos. Search conditions remain active when the modal is closed. The gallery can also be sorted by the standard folder/file-name order or by shooting date (newest first). Photos without shooting-date metadata appear last in shooting-date order.
+Open the search modal from the header search icon. The gallery supports keyword search across file names, titles, descriptions, tags, camera names, and lens names, plus filters for tag, camera, lens, and shooting-date range. Filtering runs immediately in the browser and updates the PhotoSwipe slide list to include only matching photos. Search conditions remain active when the modal is closed. The same modal also lets you sort photos by shooting date, either newest first or oldest first. Photos without shooting-date metadata appear last in either sort order.
 
 ## Configuration
 
