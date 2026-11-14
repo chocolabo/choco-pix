@@ -1,20 +1,10 @@
 ---
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import PhotoGallery from "~/components/PhotoGallery.astro";
-import { settings } from "~/config/settings";
-
-// 仮の写真データです。次の工程で実際の写真管理データに置き換えます。
 const photos = [
   { src: "/images/sample-01.jpg", alt: "サンプル写真 1", width: 1600, height: 1067 },
   { src: "/images/sample-02.jpg", alt: "サンプル写真 2", width: 1200, height: 1600 },
   { src: "/images/sample-03.jpg", alt: "サンプル写真 3", width: 1600, height: 1067 },
 ];
 ---
-<BaseLayout>
-  <section class="page-heading">
-    <p class="eyebrow">PHOTO COLLECTION</p>
-    <h1>写真を、並べて楽しむ。</h1>
-    <p>日々の風景や、心に残った瞬間を集めたフォトギャラリーです。</p>
-  </section>
-  <PhotoGallery photos={photos} />
-</BaseLayout>
+<BaseLayout><section class="page-heading"><p class="eyebrow">PHOTO COLLECTION</p><h1>写真を、並べて楽しむ。</h1><p>日々の風景や、心に残った瞬間を集めたフォトギャラリーです。</p></section><PhotoGallery photos={photos} /></BaseLayout>
