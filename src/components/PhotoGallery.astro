@@ -20,6 +20,7 @@ const { photos } = Astro.props;
       data-pswp-height={photo.height}
       data-tags={photo.tags.join(" ").toLowerCase()}
       data-date={photo.takenAt ?? ""}
+      data-ratio={photo.ratio}
       data-camera={photo.camera ?? ""}
       data-lens={photo.lens ?? ""}
       data-title={photo.title}
@@ -113,6 +114,7 @@ const { photos } = Astro.props;
             button.className = "pswp__gallery-thumbnail";
             button.setAttribute("aria-label", link.getAttribute("aria-label") || `写真 ${index + 1}`);
             button.setAttribute("aria-current", "false");
+            button.style.setProperty("--thumbnail-ratio", link.dataset.ratio || "0.667");
 
             const thumbnail = document.createElement("img");
             thumbnail.src = image.currentSrc || image.src;
