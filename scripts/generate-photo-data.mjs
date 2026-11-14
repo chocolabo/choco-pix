@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import exifr from "exifr";
+import sharp from "sharp";
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IMAGE_ROOT = path.join(PROJECT_ROOT, "src", "images");
@@ -9,7 +10,9 @@ const OUTPUT_FILE = path.join(PROJECT_ROOT, "src", "data", "photos.generated.jso
 const META_FILE_NAME = "photos.meta.json";
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
 
-function toPosixPath(value) { return value.split(path.sep).join("/"); }
+function toPosixPath(value) {
+  return value.split(path.sep).join("/");
+}
 
 function normalizeText(value) {
   if (value === null || value === undefined) return "";
@@ -17,6 +20,7 @@ function normalizeText(value) {
 }
 
 function toNumber(value) {
+  if (Array.isArray(value)) return value.length ? toNumber(value[0]) : null;
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string") {
     const text = value.trim();
@@ -113,14 +117,140 @@ async function readFolderMeta(folderPath, fileNames) {
   return meta;
 }
 
+function parseWebpTiffExif(exifBuffer) {
+  if (!Buffer.isBuffer(exifBuffer) || exifBuffer.length < 8) return null;
+
+  let tiffStart = 0;
+  if (exifBuffer.subarray(0, 4).toString("ascii") === "Exif") {
+    tiffStart = exifBuffer.subarray(4, 6).every((byte) => byte === 0) ? 6 : 4;
+  }
+  if (tiffStart + 8 > exifBuffer.length) return null;
+
+  const byteOrder = exifBuffer.toString("ascii", tiffStart, tiffStart + 2);
+  if (byteOrder !== "II" && byteOrder !== "MM") return null;
+  const littleEndian = byteOrder === "II";
+
+  const hasRange = (offset, length) => Number.isInteger(offset) && offset >= tiffStart && length >= 0 && offset + length <= exifBuffer.length;
+  const readUInt16 = (offset) => littleEndian ? exifBuffer.readUInt16LE(offset) : exifBuffer.readUInt16BE(offset);
+  const readUInt32 = (offset) => littleEndian ? exifBuffer.readUInt32LE(offset) : exifBuffer.readUInt32BE(offset);
+  const readInt32 = (offset) => littleEndian ? exifBuffer.readInt32LE(offset) : exifBuffer.readInt32BE(offset);
+
+  if (!hasRange(tiffStart, 8) || readUInt16(tiffStart + 2) !== 42) return null;
+
+  const typeSizes = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8 };
+
+  function readEntryValue(entryOffset, type, count) {
+    const unitSize = typeSizes[type];
+    if (!unitSize || !Number.isInteger(count) || count < 1 || count > 100000) return null;
+    const byteLength = unitSize * count;
+    const valueOffset = byteLength <= 4 ? entryOffset + 8 : tiffStart + readUInt32(entryOffset + 8);
+    if (!hasRange(valueOffset, byteLength)) return null;
+
+    const values = [];
+    for (let index = 0; index < count; index += 1) {
+      const offset = valueOffset + index * unitSize;
+      if (type === 2) {
+        const end = valueOffset + byteLength;
+        values.push(exifBuffer.subarray(offset, end).toString("utf8").replace(/\0+$/, "").trim());
+        break;
+      }
+      if (type === 1 || type === 6 || type === 7) values.push(exifBuffer.readUInt8(offset));
+      else if (type === 3) values.push(readUInt16(offset));
+      else if (type === 4 || type === 11) values.push(readUInt32(offset));
+      else if (type === 5) {
+        const numerator = readUInt32(offset);
+        const denominator = readUInt32(offset + 4);
+        values.push(denominator === 0 ? null : numerator / denominator);
+      } else if (type === 8) values.push(littleEndian ? exifBuffer.readInt16LE(offset) : exifBuffer.readInt16BE(offset));
+      else if (type === 9) values.push(readInt32(offset));
+      else if (type === 10) {
+        const numerator = readInt32(offset);
+        const denominator = readInt32(offset + 4);
+        values.push(denominator === 0 ? null : numerator / denominator);
+      } else if (type === 12) {
+        const view = littleEndian ? exifBuffer.readDoubleLE(offset) : exifBuffer.readDoubleBE(offset);
+        values.push(view);
+      }
+    }
+    return values.length === 1 ? values[0] : values;
+  }
+
+  function readIfd(relativeOffset) {
+    if (!Number.isInteger(relativeOffset) || relativeOffset <= 0) return new Map();
+    const ifdOffset = tiffStart + relativeOffset;
+    if (!hasRange(ifdOffset, 2)) return new Map();
+    const entryCount = readUInt16(ifdOffset);
+    if (entryCount > 4096 || !hasRange(ifdOffset + 2, entryCount * 12)) return new Map();
+
+    const entries = new Map();
+    for (let index = 0; index < entryCount; index += 1) {
+      const entryOffset = ifdOffset + 2 + index * 12;
+      const tag = readUInt16(entryOffset);
+      const type = readUInt16(entryOffset + 2);
+      const count = readUInt32(entryOffset + 4);
+      const value = readEntryValue(entryOffset, type, count);
+      if (value !== null) entries.set(tag, value);
+    }
+    return entries;
+  }
+
+  const ifd0Offset = readUInt32(tiffStart + 4);
+  const ifd0 = readIfd(ifd0Offset);
+  const exifIfdPointer = toNumber(ifd0.get(0x8769));
+  const exifIfd = exifIfdPointer ? readIfd(exifIfdPointer) : new Map();
+
+  return {
+    cameraMake: ifd0.get(0x010f) ?? null,
+    cameraModel: ifd0.get(0x0110) ?? null,
+    dateTime: ifd0.get(0x0132) ?? null,
+    dateTimeOriginal: exifIfd.get(0x9003) ?? null,
+    dateTimeDigitized: exifIfd.get(0x9004) ?? null,
+    exposureTime: exifIfd.get(0x829a) ?? null,
+    fNumber: exifIfd.get(0x829d) ?? null,
+    iso: exifIfd.get(0x8827) ?? exifIfd.get(0x8833) ?? null,
+    lensMake: exifIfd.get(0xa433) ?? null,
+    lensModel: exifIfd.get(0xa434) ?? null,
+  };
+}
+
+async function readWebpExif(filePath) {
+  const metadata = await sharp(filePath).metadata();
+  if (!metadata.exif) return {};
+
+  const tags = parseWebpTiffExif(metadata.exif);
+  if (!tags) {
+    console.warn("Could not parse WebP EXIF chunk: " + path.relative(IMAGE_ROOT, filePath));
+    return {};
+  }
+
+  const make = normalizeText(tags.cameraMake);
+  const model = normalizeText(tags.cameraModel);
+  const camera = model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? make + " " + model : (model || make);
+  const lensMake = normalizeText(tags.lensMake);
+  const lensModel = normalizeText(tags.lensModel);
+
+  return {
+    camera: camera || null,
+    lens: lensModel || lensMake || null,
+    aperture: formatAperture(tags.fNumber),
+    shutterSpeed: formatShutterSpeed(tags.exposureTime),
+    iso: toNumber(tags.iso),
+    takenAt: normalizeTakenAt(tags.dateTimeOriginal || tags.dateTimeDigitized || tags.dateTime),
+  };
+}
+
 async function readExif(filePath) {
   try {
+    if (path.extname(filePath).toLowerCase() === ".webp") {
+      return await readWebpExif(filePath);
+    }
+
     const tags = await exifr.parse(filePath, { gps: false });
     if (!tags) return {};
     const make = normalizeText(tags.Make);
     const model = normalizeText(tags.Model);
     const camera = model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? make + " " + model : (model || make);
-    const iso = toNumber(tags.ISO);
+    const iso = toNumber(tags.ISO ?? tags.ISOSpeedRatings);
     return {
       camera: camera || null,
       lens: normalizeText(tags.LensModel || tags.Lens) || null,
@@ -144,6 +274,7 @@ async function main() {
     if (!filesByFolder.has(folder)) filesByFolder.set(folder, []);
     filesByFolder.get(folder).push(path.basename(file));
   }
+
   const folderCache = new Map();
   const photos = [];
   for (const fullPath of imageFiles) {
@@ -155,6 +286,7 @@ async function main() {
       folderMeta = await readFolderMeta(folderPath, filesByFolder.get(folderPath) || []);
       folderCache.set(folderPath, folderMeta);
     }
+
     const manual = normalizeMetaEntry(folderMeta[fileName]);
     const exif = await readExif(fullPath);
     photos.push({
@@ -173,14 +305,17 @@ async function main() {
       tags: manual.tags,
     });
   }
+
   photos.sort((a, b) => {
     if (a.takenAt && b.takenAt) return b.takenAt.localeCompare(a.takenAt);
     if (a.takenAt) return -1;
     if (b.takenAt) return 1;
     return b.path.localeCompare(a.path, "ja");
   });
+
   await fs.mkdir(path.dirname(OUTPUT_FILE), { recursive: true });
   await fs.writeFile(OUTPUT_FILE, JSON.stringify(photos, null, 2) + "\n", "utf8");
+
   const cameraCount = photos.filter((photo) => photo.camera).length;
   const lensCount = photos.filter((photo) => photo.lens).length;
   const dateCount = photos.filter((photo) => photo.takenAt).length;
