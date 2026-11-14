@@ -3,6 +3,7 @@ export const settings = {
     name: "Choco Photo Gallery",
     description: "写真を楽しむフォトギャラリー。",
     url: "https://example.com",
+    favicon: "/favicon.svg",
     lang: "ja",
     locale: "ja_JP",
     titleSeparator: "|",
