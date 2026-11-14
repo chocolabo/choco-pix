@@ -62,7 +62,7 @@ EXIFから撮影日時・メーカー・カメラ・レンズ・絞り値・シ�
 
 ## Search and filters
 
-The gallery supports keyword search across file names, titles, descriptions, tags, camera names, and lens names. You can also filter by tag, camera, lens, and a shooting-date range. Filtering runs in the browser and updates the PhotoSwipe slide list to include only matching photos.
+Open the search modal from the header search icon. The gallery supports keyword search across file names, titles, descriptions, tags, camera names, and lens names, plus filters for tag, camera, lens, and shooting-date range. Filtering runs immediately in the browser and updates the PhotoSwipe slide list to include only matching photos. Search conditions remain active when the modal is closed.
 
 ## Configuration
 
