@@ -97,9 +97,18 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   </div>
 </dialog>
 
-<p class="gallery-result-count" id="gallery-result-count" role="status" aria-live="polite">
-  {photos.length}枚の写真
-</p>
+<div class="gallery-toolbar">
+  <p class="gallery-result-count" id="gallery-result-count" role="status" aria-live="polite">
+    {photos.length}枚の写真
+  </p>
+  <label class="gallery-sort" for="gallery-sort">
+    <span>並び順</span>
+    <select id="gallery-sort" aria-label="写真の並び順">
+      <option value="default">標準</option>
+      <option value="date-desc">撮影日時（新しい順）</option>
+    </select>
+  </label>
+</div>
 
 <div class="photo-gallery" id="photo-gallery" style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
   {photos.map((photo, index) => (
@@ -110,6 +119,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       data-pswp-height={photo.height}
       data-tags={photo.tags.join("|")}
       data-date={photo.takenAt ? photo.takenAt.slice(0, 10) : ""}
+      data-taken-at={photo.takenAt ?? ""}
       data-ratio={photo.ratio}
       data-camera={photo.camera ?? ""}
       data-lens={photo.lens ?? ""}
@@ -153,7 +163,10 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   const resetButton = document.querySelector<HTMLButtonElement>("#photo-filter-reset");
   const resultCount = document.querySelector<HTMLElement>("#gallery-result-count");
   const noResults = document.querySelector<HTMLElement>("#gallery-no-results");
+  const sortSelect = document.querySelector<HTMLSelectElement>("#gallery-sort");
 
+  const originalOrder = new Map(photoLinks.map((link, index) => [link, index]));
+  let sortedPhotoLinks = [...photoLinks];
   let activePhotoLinks = [...photoLinks];
 
   const normalizeSearch = (value: string) =>
@@ -169,7 +182,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
 
     activePhotoLinks = [];
 
-    photoLinks.forEach((link) => {
+    sortedPhotoLinks.forEach((link) => {
       const searchableText = normalizeSearch(link.dataset.search ?? "");
       const photoTags = (link.dataset.tags ?? "").split("|").filter(Boolean);
       const photoDate = link.dataset.date ?? "";
@@ -192,11 +205,31 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     });
 
     if (resultCount) {
-      resultCount.textContent = `${activePhotoLinks.length} / ${photoLinks.length} 枚`;
+      resultCount.textContent = activePhotoLinks.length + " / " + photoLinks.length + " 枚";
     }
     if (noResults) noResults.hidden = activePhotoLinks.length > 0;
   };
 
+  const applySorting = () => {
+    if (sortSelect?.value === "date-desc") {
+      sortedPhotoLinks = [...photoLinks].sort((a, b) => {
+        const firstDate = a.dataset.takenAt ?? "";
+        const secondDate = b.dataset.takenAt ?? "";
+        if (firstDate && secondDate) {
+          const dateOrder = secondDate.localeCompare(firstDate);
+          if (dateOrder !== 0) return dateOrder;
+        }
+        if (firstDate && !secondDate) return -1;
+        if (!firstDate && secondDate) return 1;
+        return (originalOrder.get(a) ?? 0) - (originalOrder.get(b) ?? 0);
+      });
+    } else {
+      sortedPhotoLinks = [...photoLinks];
+    }
+
+    if (galleryElement) galleryElement.append(...sortedPhotoLinks);
+    applyFilters();
+  };
   searchOpenButton?.addEventListener("click", () => {
     if (!searchDialog || searchDialog.open) return;
     searchDialog.showModal();
@@ -219,6 +252,8 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   lensSelect?.addEventListener("change", applyFilters);
   dateFromInput?.addEventListener("change", applyFilters);
   dateToInput?.addEventListener("change", applyFilters);
+
+  sortSelect?.addEventListener("change", applySorting);
 
   resetButton?.addEventListener("click", () => {
     if (searchInput) searchInput.value = "";
@@ -393,7 +428,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         ) return;
 
         event.preventDefault();
-        const visibleLinks = photoLinks.filter((photoLink) => !photoLink.hidden);
+        const visibleLinks = activePhotoLinks;
         const index = visibleLinks.indexOf(link);
         if (index < 0) return;
 
