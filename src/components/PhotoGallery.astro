@@ -466,7 +466,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     });
 
     if (resultCount) {
-      resultCount.textContent = activePhotoLinks.length + " / " + photoLinks.length + " 枚";
+      resultCount.textContent = activePhotoLinks.length + " / " + photoLinks.length + " photos";
     }
     if (noResults) noResults.hidden = activePhotoLinks.length > 0;
   };
