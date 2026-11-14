@@ -8,7 +8,6 @@ const IMAGE_ROOT = path.join(PROJECT_ROOT, "src", "images");
 const OUTPUT_FILE = path.join(PROJECT_ROOT, "src", "data", "photos.generated.json");
 const META_FILE_NAME = "photos.meta.json";
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
-const EXIF_TAGS = ["Make", "Model", "LensModel", "Lens", "FNumber", "ExposureTime", "ISO", "DateTimeOriginal", "DateTimeDigitized", "CreateDate"];
 
 function toPosixPath(value) { return value.split(path.sep).join("/"); }
 
