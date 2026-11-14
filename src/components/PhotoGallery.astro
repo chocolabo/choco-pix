@@ -80,16 +80,32 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         <span class="gallery-date-range__label">撮影日</span>
 
         <div class="gallery-date-picker" data-date-picker="from">
-          <span class="gallery-date-picker__label">開始日</span>
-          <input id="photo-date-from" type="hidden" />
-          <button
-            class="gallery-date-trigger"
-            id="photo-date-from-trigger"
-            type="button"
-            aria-label="開始日を選択"
-            aria-expanded="false"
-            aria-controls="photo-date-from-calendar"
-          >日付を選択</button>
+          <label class="gallery-date-picker__label" for="photo-date-from-text">開始日</label>
+          <div class="gallery-date-input-row">
+            <input
+              class="gallery-date-text"
+              id="photo-date-from-text"
+              type="text"
+              inputmode="numeric"
+              placeholder="YYYY/MM/DD"
+              autocomplete="off"
+              aria-label="撮影日の開始日"
+            />
+            <button
+              class="gallery-calendar-toggle"
+              id="photo-date-from-trigger"
+              type="button"
+              aria-label="開始日のカレンダーを開く"
+              aria-expanded="false"
+              aria-controls="photo-date-from-calendar"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3.5" y="5" width="17" height="16" rx="2" />
+                <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" />
+              </svg>
+            </button>
+            <input id="photo-date-from" type="hidden" />
+          </div>
           <div class="gallery-calendar" id="photo-date-from-calendar" hidden>
             <div class="gallery-calendar__header">
               <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label="前の月">‹</button>
@@ -106,16 +122,32 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         <span class="gallery-date-range__separator" aria-hidden="true">〜</span>
 
         <div class="gallery-date-picker" data-date-picker="to">
-          <span class="gallery-date-picker__label">終了日</span>
-          <input id="photo-date-to" type="hidden" />
-          <button
-            class="gallery-date-trigger"
-            id="photo-date-to-trigger"
-            type="button"
-            aria-label="終了日を選択"
-            aria-expanded="false"
-            aria-controls="photo-date-to-calendar"
-          >日付を選択</button>
+          <label class="gallery-date-picker__label" for="photo-date-to-text">終了日</label>
+          <div class="gallery-date-input-row">
+            <input
+              class="gallery-date-text"
+              id="photo-date-to-text"
+              type="text"
+              inputmode="numeric"
+              placeholder="YYYY/MM/DD"
+              autocomplete="off"
+              aria-label="撮影日の終了日"
+            />
+            <button
+              class="gallery-calendar-toggle"
+              id="photo-date-to-trigger"
+              type="button"
+              aria-label="終了日のカレンダーを開く"
+              aria-expanded="false"
+              aria-controls="photo-date-to-calendar"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3.5" y="5" width="17" height="16" rx="2" />
+                <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" />
+              </svg>
+            </button>
+            <input id="photo-date-to" type="hidden" />
+          </div>
           <div class="gallery-calendar" id="photo-date-to-calendar" hidden>
             <div class="gallery-calendar__header">
               <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label="前の月">‹</button>
@@ -215,23 +247,32 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   );
 
   const toDateValue = (date: Date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    String(date.getFullYear()) + "-" +
+    String(date.getMonth() + 1).padStart(2, "0") + "-" +
+    String(date.getDate()).padStart(2, "0");
 
   const parseDateValue = (value: string) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-    const [year, month, day] = value.split("-").map(Number);
+    const match = /^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/.exec(value.trim());
+    if (!match) return null;
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
     const date = new Date(year, month - 1, day);
+
     return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
       ? date
       : null;
   };
 
   const formatDateLabel = (date: Date) =>
-    `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
+    String(date.getFullYear()) + "/" +
+    String(date.getMonth() + 1).padStart(2, "0") + "/" +
+    String(date.getDate()).padStart(2, "0");
 
   const closeDatePicker = (picker: HTMLElement) => {
     const calendar = picker.querySelector<HTMLDivElement>(".gallery-calendar");
-    const trigger = picker.querySelector<HTMLButtonElement>(".gallery-date-trigger");
+    const trigger = picker.querySelector<HTMLButtonElement>(".gallery-calendar-toggle");
     if (calendar) calendar.hidden = true;
     trigger?.setAttribute("aria-expanded", "false");
   };
@@ -239,21 +280,23 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   const updateDateTriggerLabels = () => {
     datePickers.forEach((picker) => {
       const input = picker.querySelector<HTMLInputElement>('input[type="hidden"]');
-      const trigger = picker.querySelector<HTMLButtonElement>(".gallery-date-trigger");
+      const textInput = picker.querySelector<HTMLInputElement>(".gallery-date-text");
       const selectedDate = input ? parseDateValue(input.value) : null;
-      if (trigger) trigger.textContent = selectedDate ? formatDateLabel(selectedDate) : "日付を選択";
+      if (textInput) textInput.value = selectedDate ? formatDateLabel(selectedDate) : "";
+      textInput?.removeAttribute("aria-invalid");
     });
   };
 
   datePickers.forEach((picker) => {
     const input = picker.querySelector<HTMLInputElement>('input[type="hidden"]');
-    const trigger = picker.querySelector<HTMLButtonElement>(".gallery-date-trigger");
+    const textInput = picker.querySelector<HTMLInputElement>(".gallery-date-text");
+    const trigger = picker.querySelector<HTMLButtonElement>(".gallery-calendar-toggle");
     const calendar = picker.querySelector<HTMLDivElement>(".gallery-calendar");
     const monthLabel = picker.querySelector<HTMLElement>(".gallery-calendar__month");
     const daysContainer = picker.querySelector<HTMLElement>(".gallery-calendar__days");
     const previousButton = picker.querySelector<HTMLButtonElement>("[data-calendar-prev]");
     const nextButton = picker.querySelector<HTMLButtonElement>("[data-calendar-next]");
-    if (!input || !trigger || !calendar || !monthLabel || !daysContainer) return;
+    if (!input || !textInput || !trigger || !calendar || !monthLabel || !daysContainer) return;
 
     const initialDate = parseDateValue(input.value) ?? new Date();
     let visibleMonth = new Date(initialDate.getFullYear(), initialDate.getMonth(), 1);
@@ -266,7 +309,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const selectedValue = input.value;
 
-      monthLabel.textContent = `${year}年${month + 1}月`;
+      monthLabel.textContent = String(year) + "年" + String(month + 1) + "月";
       daysContainer.replaceChildren();
 
       for (let blank = 0; blank < firstWeekday; blank += 1) {
@@ -284,7 +327,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         button.type = "button";
         button.className = "gallery-calendar__day";
         button.textContent = String(day);
-        button.setAttribute("aria-label", `${year}年${month + 1}月${day}日`);
+        button.setAttribute("aria-label", String(year) + "年" + String(month + 1) + "月" + String(day) + "日");
         button.setAttribute("aria-pressed", value === selectedValue ? "true" : "false");
 
         if (weekday === 0) button.classList.add("is-sunday");
@@ -294,15 +337,47 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
 
         button.addEventListener("click", () => {
           input.value = value;
-          trigger.textContent = formatDateLabel(date);
+          textInput.value = formatDateLabel(date);
+          textInput.removeAttribute("aria-invalid");
           input.dispatchEvent(new Event("change", { bubbles: true }));
           closeDatePicker(picker);
-          trigger.focus();
+          textInput.focus();
         });
 
         daysContainer.append(button);
       }
     };
+
+    const syncTextInput = (validate: boolean) => {
+      const previousValue = input.value;
+      const rawValue = textInput.value.trim();
+      const parsedDate = rawValue ? parseDateValue(rawValue) : null;
+
+      input.value = parsedDate ? toDateValue(parsedDate) : "";
+      if (parsedDate) {
+        textInput.value = formatDateLabel(parsedDate);
+        textInput.removeAttribute("aria-invalid");
+      } else if (!rawValue) {
+        textInput.removeAttribute("aria-invalid");
+      } else if (validate) {
+        textInput.setAttribute("aria-invalid", "true");
+      } else {
+        textInput.removeAttribute("aria-invalid");
+      }
+
+      if (previousValue !== input.value) {
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
+      if (!calendar.hidden && parsedDate) {
+        visibleMonth = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), 1);
+        renderCalendar();
+      }
+    };
+
+    textInput.addEventListener("input", () => syncTextInput(false));
+    textInput.addEventListener("change", () => syncTextInput(true));
+    textInput.addEventListener("blur", () => syncTextInput(true));
 
     previousButton?.addEventListener("click", () => {
       visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1);
@@ -325,7 +400,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         return;
       }
 
-      const selectedDate = parseDateValue(input.value) ?? new Date();
+      const selectedDate = parseDateValue(input.value) ?? parseDateValue(textInput.value) ?? new Date();
       visibleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
       calendar.hidden = false;
       trigger.setAttribute("aria-expanded", "true");
@@ -340,7 +415,6 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   });
 
   updateDateTriggerLabels();
-
   const applyFilters = () => {
     const queryTokens = normalizeSearch(searchInput?.value ?? "").split(" ").filter(Boolean);
     const selectedTag = tagSelect?.value ?? "";
