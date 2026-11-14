@@ -53,9 +53,9 @@ src/images/
     "alt": "夕暮れの海辺",
     "title": "夕暮れ",
     "description": "海辺で撮影した夕景。",
+    "tags": ["海", "夕景"],
     "camera": "OLYMPUS E-M10MarkIV",
-    "lens": "smc PENTAX-M 135mm F3.5",
-    "tags": ["海", "夕景"]
+    "lens": "smc PENTAX-M 135mm F3.5"
   }
 }
 ```
