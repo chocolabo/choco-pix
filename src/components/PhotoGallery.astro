@@ -1,5 +1,4 @@
 ---
-import PhotoSwipeLightbox from "photoswipe/lightbox";
 import "photoswipe/style.css";
 import { settings } from "~/config/settings";
 
@@ -38,11 +37,18 @@ const { photos } = Astro.props;
   ))}
 </div>
 <script>
-  const lightbox = new PhotoSwipeLightbox({
-    gallery: "#photo-gallery",
-    children: "a",
-    pswpModule: () => import("photoswipe"),
-    showHideAnimationType: "fade",
-  });
-  lightbox.init();
+  import PhotoSwipeLightbox from "photoswipe/lightbox";
+
+  const galleryElement = document.querySelector<HTMLElement>("#photo-gallery");
+
+  if (galleryElement) {
+    const lightbox = new PhotoSwipeLightbox({
+      gallery: galleryElement,
+      children: "a",
+      pswpModule: () => import("photoswipe"),
+      showHideAnimationType: "fade",
+    });
+
+    lightbox.init();
+  }
 </script>
