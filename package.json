@@ -5,14 +5,20 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "astro dev",
+    "predev": "npm run photos:generate",
     "start": "astro dev",
     "build": "astro check && astro build",
+    "prebuild": "npm run photos:generate",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "precheck": "npm run photos:generate",
+    "photos:generate": "node scripts/generate-photo-data.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.8",
+    "@astrojs/sitemap": "^3.7.5",
     "astro": "^7.4.11",
+    "exifr": "7.1.3",
     "photoswipe": "5.4.4",
     "sharp": "^0.34.5",
     "typescript": "^5.9.3"
