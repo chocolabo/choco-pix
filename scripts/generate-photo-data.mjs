@@ -102,7 +102,7 @@ async function readFolderMeta(folderPath, fileNames) {
   let changed = false;
   for (const fileName of fileNames) {
     if (!Object.hasOwn(meta, fileName)) {
-      meta[fileName] = { alt: "", title: "", description: "", tags: [] };
+      meta[fileName] = { alt: "", title: "", description: "", camera: "", lens: "", tags: [] };
       changed = true;
     }
   }
@@ -185,7 +185,7 @@ async function main() {
   const lensCount = photos.filter((photo) => photo.lens).length;
   const dateCount = photos.filter((photo) => photo.takenAt).length;
   console.log("Generated " + photos.length + " photo record(s): " + path.relative(PROJECT_ROOT, OUTPUT_FILE));
-  console.log("EXIF summary: camera " + cameraCount + ", lens " + lensCount + ", date " + dateCount + ".");
+  console.log("Photo metadata summary: camera " + cameraCount + ", lens " + lensCount + ", date " + dateCount + ".");
   if (photos.length > 0 && cameraCount === 0 && lensCount === 0) {
     console.warn("No camera or lens names were read. You can set camera and lens manually in photos.meta.json.");
   }
