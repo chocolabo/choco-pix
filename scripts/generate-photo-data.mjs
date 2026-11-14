@@ -126,27 +126,35 @@ async function readFolderMeta(folderPath, fileNames) {
   }
   let changed = false;
   for (const fileName of fileNames) {
-    let entry = meta[fileName];
+    const existingEntry = meta[fileName];
+    const entry =
+      existingEntry && typeof existingEntry === "object" && !Array.isArray(existingEntry)
+        ? existingEntry
+        : { camera: "", lens: "" };
 
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      entry = { camera: "", lens: "" };
-      meta[fileName] = entry;
-      changed = true;
-    }
-
-    const defaults = {
-      alt: "",
-      title: "",
-      description: "",
-      tags: [],
+    const orderedEntry = {
+      alt: Object.hasOwn(entry, "alt") ? entry.alt : "",
+      title: Object.hasOwn(entry, "title") ? entry.title : "",
+      description: Object.hasOwn(entry, "description") ? entry.description : "",
+      tags: Object.hasOwn(entry, "tags") ? entry.tags : [],
     };
 
-    for (const [key, defaultValue] of Object.entries(defaults)) {
-      if (!Object.hasOwn(entry, key)) {
-        entry[key] = defaultValue;
-        changed = true;
-      }
+    // Keep camera, lens, and any custom metadata after the four standard fields.
+    for (const [key, value] of Object.entries(entry)) {
+      if (!Object.hasOwn(orderedEntry, key)) orderedEntry[key] = value;
     }
+
+    const previousKeys = Object.keys(existingEntry && typeof existingEntry === "object" && !Array.isArray(existingEntry) ? existingEntry : {});
+    const orderedKeys = Object.keys(orderedEntry);
+    const entryChanged =
+      previousKeys.length !== orderedKeys.length ||
+      previousKeys.some((key, index) => key !== orderedKeys[index]) ||
+      !existingEntry ||
+      typeof existingEntry !== "object" ||
+      Array.isArray(existingEntry);
+
+    if (entryChanged) changed = true;
+    meta[fileName] = orderedEntry;
   }
   if (changed) {
     await fs.writeFile(metaPath, JSON.stringify(meta, null, 2) + "\n", "utf8");
