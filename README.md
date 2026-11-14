@@ -7,21 +7,21 @@ Astroで構築する、シンプルで軽量なフォトギャラリー。
 - Astro 7 / TypeScript
 - PhotoSwipe 5（MIT License）
 - Sharp（画像処理）
-- pnpm
+- npm
 
 ## Development
 
 ```sh
-pnpm install
-pnpm dev
+npm install
+npm run dev
 ```
 
 ## Build
 
 ```sh
-pnpm check
-pnpm build
-pnpm preview
+npm run check
+npm run build
+npm run preview
 ```
 
 ## Configuration
