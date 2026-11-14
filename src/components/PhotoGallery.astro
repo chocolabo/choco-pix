@@ -7,6 +7,7 @@ interface Photo {
   path: string; thumbnailSrc: string; lightboxSrc: string; alt: string; title: string;
   description: string; tags: string[]; camera: string | null; lens: string | null;
   takenAt: string | null; width: number; height: number; ratio: number;
+  thumbnailWidth: number; thumbnailHeight: number;
 }
 interface Props { photos: Photo[] }
 const { photos } = Astro.props;
@@ -28,8 +29,8 @@ const { photos } = Astro.props;
       <img
         src={photo.thumbnailSrc}
         alt={photo.alt}
-        width={Math.max(1, Math.round(settings.gallery.thumbnailMaxWidth * photo.ratio))}
-        height={settings.gallery.thumbnailMaxWidth}
+        width={photo.thumbnailWidth}
+        height={photo.thumbnailHeight}
         loading={index < settings.gallery.eagerCount ? "eager" : "lazy"}
         decoding="async"
       />
