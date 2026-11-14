@@ -83,7 +83,15 @@ html[data-theme="dark"] .pswp--choco-gallery {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.pswp--choco-gallery .pswp__icn { z-index: 1; }
+.pswp--choco-gallery .pswp__button--arrow .pswp__icn {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 26px !important;
+  height: 26px !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 1;
+}
 .pswp--choco-gallery .pswp__icn-shadow { display: none !important; }
 .pswp--choco-gallery .pswp__button--zoom,
 .pswp--choco-gallery .pswp__counter { display: none !important; }
