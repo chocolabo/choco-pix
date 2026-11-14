@@ -445,17 +445,7 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
   font-size: .78rem;
   font-weight: 650;
 }
-.gallery-date-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  cursor: pointer;
-  text-align: left;
-  transition: border-color .18s ease, background-color .18s ease;
-}
-.gallery-date-trigger:hover {
-  border-color: var(--color-muted);
-}
+
 .gallery-calendar {
   display: grid;
   width: 100%;
