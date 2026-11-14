@@ -32,9 +32,9 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     <div class="search-dialog__header">
       <div>
         <p class="eyebrow">PHOTO SEARCH</p>
-        <h2 id="photo-search-title">写真を検索</h2>
+        <h2 id="photo-search-title">Search Photos</h2>
       </div>
-      <button class="search-dialog__close" id="photo-search-close" type="button" aria-label="検索を閉じる">
+      <button class="search-dialog__close" id="photo-search-close" type="button" aria-label="Close search">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -42,45 +42,45 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     </div>
 
     <div class="gallery-search">
-      <label for="photo-search">キーワード</label>
+      <label for="photo-search">Keyword</label>
       <input
         id="photo-search"
         type="search"
-        placeholder="ファイル名・説明・タグ・カメラなど"
+        placeholder="Filename, description, tags, camera..."
         autocomplete="off"
       />
     </div>
 
     <div class="gallery-filter-fields">
       <label class="gallery-filter-field" for="photo-filter-tag">
-        <span>タグ</span>
+        <span>Tag</span>
         <select id="photo-filter-tag">
-          <option value="">すべて</option>
+          <option value="">All</option>
           {tags.map((tag) => <option value={tag}>{tag}</option>)}
         </select>
       </label>
 
       <label class="gallery-filter-field" for="photo-filter-camera">
-        <span>カメラ</span>
+        <span>Camera</span>
         <select id="photo-filter-camera">
-          <option value="">すべて</option>
+          <option value="">All</option>
           {cameras.map((camera) => <option value={camera}>{camera}</option>)}
         </select>
       </label>
 
       <label class="gallery-filter-field" for="photo-filter-lens">
-        <span>レンズ</span>
+        <span>Lens</span>
         <select id="photo-filter-lens">
-          <option value="">すべて</option>
+          <option value="">All</option>
           {lenses.map((lens) => <option value={lens}>{lens}</option>)}
         </select>
       </label>
 
       <div class="gallery-date-range">
-        <span class="gallery-date-range__label">撮影日</span>
+        <span class="gallery-date-range__label">Date taken</span>
 
         <div class="gallery-date-picker" data-date-picker="from">
-          <label class="gallery-date-picker__label" for="photo-date-from-text">開始日</label>
+          <label class="gallery-date-picker__label" for="photo-date-from-text">From</label>
           <div class="gallery-date-input-row">
             <input
               class="gallery-date-text"
@@ -89,13 +89,13 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               inputmode="numeric"
               placeholder="YYYY/MM/DD"
               autocomplete="off"
-              aria-label="撮影日の開始日"
+              aria-label="Start date"
             />
             <button
               class="gallery-calendar-toggle"
               id="photo-date-from-trigger"
               type="button"
-              aria-label="開始日のカレンダーを開く"
+              aria-label="Open start date calendar"
               aria-expanded="false"
               aria-controls="photo-date-from-calendar"
             >
@@ -108,21 +108,21 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
           </div>
           <div class="gallery-calendar" id="photo-date-from-calendar" hidden>
             <div class="gallery-calendar__header">
-              <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label="前の月">‹</button>
+              <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label="Previous month">‹</button>
               <p class="gallery-calendar__month" aria-live="polite"></p>
-              <button class="gallery-calendar__nav" type="button" data-calendar-next aria-label="次の月">›</button>
+              <button class="gallery-calendar__nav" type="button" data-calendar-next aria-label="Next month">›</button>
             </div>
             <div class="gallery-calendar__weekdays" aria-hidden="true">
-              <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
             </div>
             <div class="gallery-calendar__days"></div>
           </div>
         </div>
 
-        <span class="gallery-date-range__separator" aria-hidden="true">〜</span>
+        <span class="gallery-date-range__separator" aria-hidden="true">to</span>
 
         <div class="gallery-date-picker" data-date-picker="to">
-          <label class="gallery-date-picker__label" for="photo-date-to-text">終了日</label>
+          <label class="gallery-date-picker__label" for="photo-date-to-text">To</label>
           <div class="gallery-date-input-row">
             <input
               class="gallery-date-text"
@@ -131,13 +131,13 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               inputmode="numeric"
               placeholder="YYYY/MM/DD"
               autocomplete="off"
-              aria-label="撮影日の終了日"
+              aria-label="End date"
             />
             <button
               class="gallery-calendar-toggle"
               id="photo-date-to-trigger"
               type="button"
-              aria-label="終了日のカレンダーを開く"
+              aria-label="Open end date calendar"
               aria-expanded="false"
               aria-controls="photo-date-to-calendar"
             >
@@ -150,12 +150,12 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
           </div>
           <div class="gallery-calendar" id="photo-date-to-calendar" hidden>
             <div class="gallery-calendar__header">
-              <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label="前の月">‹</button>
+              <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label="Previous month">‹</button>
               <p class="gallery-calendar__month" aria-live="polite"></p>
-              <button class="gallery-calendar__nav" type="button" data-calendar-next aria-label="次の月">›</button>
+              <button class="gallery-calendar__nav" type="button" data-calendar-next aria-label="Next month">›</button>
             </div>
             <div class="gallery-calendar__weekdays" aria-hidden="true">
-              <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
             </div>
             <div class="gallery-calendar__days"></div>
           </div>
@@ -163,16 +163,16 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       </div>
 
       <label class="gallery-filter-field" for="gallery-sort">
-        <span>並び順</span>
-        <select id="gallery-sort" aria-label="写真の並び順">
-          <option value="date-desc" selected>撮影日時（新しい順）</option>
-          <option value="date-asc">撮影日時（古い順）</option>
+        <span>Sort by</span>
+        <select id="gallery-sort" aria-label="Sort photos by date">
+          <option value="date-desc" selected>Date taken (Newest first)</option>
+          <option value="date-asc">Date taken (Oldest first)</option>
         </select>
       </label>
     </div>
 
     <div class="search-dialog__footer">
-      <button class="gallery-filter-reset" id="photo-filter-reset" type="button">条件をクリア</button>
+      <button class="gallery-filter-reset" id="photo-filter-reset" type="button">Clear filters</button>
     </div>
   </div>
 </dialog>
@@ -327,7 +327,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const selectedValue = input.value;
 
-      monthLabel.textContent = String(year) + "年" + String(month + 1) + "月";
+      monthLabel.textContent = visibleMonth.toLocaleDateString("en-US", { year: "numeric", month: "long" });
       daysContainer.replaceChildren();
 
       for (let blank = 0; blank < firstWeekday; blank += 1) {
@@ -345,7 +345,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         button.type = "button";
         button.className = "gallery-calendar__day";
         button.textContent = String(day);
-        button.setAttribute("aria-label", String(year) + "年" + String(month + 1) + "月" + String(day) + "日");
+        button.setAttribute("aria-label", date.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
         button.setAttribute("aria-pressed", value === selectedValue ? "true" : "false");
 
         if (weekday === 0) button.classList.add("is-sunday");
