@@ -378,7 +378,7 @@ URLがexample.comのままだと、canonical URLやサイトマップ、RSSで�
 
 ### ファビコンを変更する
 
-ブラウザーのタブなどに表示されるファビコンは、\x60src/config/settings.ts\x60 の \x60settings.site.favicon\x60 で指定します。
+ブラウザーのタブなどに表示されるファビコンは、`src/config/settings.ts` の `settings.site.favicon` で指定します。
 
 ~~~ts
 site: {
@@ -389,7 +389,7 @@ site: {
 
 画像ファイルは **public/** フォルダ内に置きます。設定にはpublicフォルダからの相対URLを指定してください。
 
-例えば、\x60public/favicon.png\x60 を使う場合は次のようにします。
+例えば、`public/favicon.png` を使う場合は次のようにします。
 
 ~~~ts
 favicon: "/favicon.png",
@@ -399,15 +399,15 @@ favicon: "/favicon.png",
 
 | 形式 | 設定例 |
 | --- | --- |
-| SVG | \x60/favicon.svg\x60 |
-| PNG | \x60/favicon.png\x60 |
-| ICO | \x60/favicon.ico\x60 |
-| JPG / JPEG | \x60/favicon.jpg\x60 |
-| GIF | \x60/favicon.gif\x60 |
-| WebP | \x60/favicon.webp\x60 |
-| AVIF | \x60/favicon.avif\x60 |
+| SVG | `/favicon.svg` |
+| PNG | `/favicon.png` |
+| ICO | `/favicon.ico` |
+| JPG / JPEG | `/favicon.jpg` |
+| GIF | `/favicon.gif` |
+| WebP | `/favicon.webp` |
+| AVIF | `/favicon.avif` |
 
-ファビコンを表示しない場合は、\x60favicon\x60 を空文字列にします。
+ファビコンを表示しない場合は、`favicon` を空文字列にします。
 
 ~~~ts
 favicon: "",
