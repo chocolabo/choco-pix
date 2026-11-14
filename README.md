@@ -66,7 +66,7 @@ EXIFから撮影日時・メーカー・カメラ・レンズ・絞り値・シ�
 
 The current photo count and filtered result count are displayed in the header. The count is shown only on the photo gallery page.
 
-Open the search modal from the header search icon. The gallery supports keyword search across file names, titles, descriptions, tags, camera names, and lens names, plus filters for tag, camera, lens, and shooting-date range. Filtering runs immediately in the browser and updates the PhotoSwipe slide list to include only matching photos. Search conditions remain active when the modal is closed. The same modal also lets you sort photos by shooting date, either newest first or oldest first. Photos without shooting-date metadata appear last in either sort order.
+Open the search modal from the header search icon. The gallery supports keyword search across file names, titles, descriptions, tags, camera names, and lens names, plus filters for tag, camera, lens, and shooting-date range. Filtering runs immediately in the browser and updates the PhotoSwipe slide list to include only matching photos. Search conditions remain active when the modal is closed. Only the keyword is stored in the `q` URL parameter (for example, `/?q=猫`): it is restored when the page is reloaded or the URL is shared, and the parameter is removed when the keyword is cleared. Tag, camera, lens, shooting-date, and sort conditions remain local to the current page and are not added to the URL. The same modal also lets you sort photos by shooting date, either newest first or oldest first. Photos without shooting-date metadata appear last in either sort order.
 
 ## RSS feed
 
