@@ -165,7 +165,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   const noResults = document.querySelector<HTMLElement>("#gallery-no-results");
   const sortSelect = document.querySelector<HTMLSelectElement>("#gallery-sort");
 
-  const originalOrder = new Map(photoLinks.map((link, index) => [link, index]));
+  const originalOrder = new Map(photoLinks.map((link, index) => [link, index] as const));
   let sortedPhotoLinks = [...photoLinks];
   let activePhotoLinks = [...photoLinks];
 
