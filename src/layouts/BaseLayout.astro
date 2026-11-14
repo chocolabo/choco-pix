@@ -1,8 +1,8 @@
 ---
 import { settings } from "~/config/settings";
 import "~/styles/global.css";
-interface Props { title?: string; description?: string }
-const { title, description = settings.site.description } = Astro.props;
+interface Props { title?: string; description?: string; photoCount?: number }
+const { title, description = settings.site.description, photoCount } = Astro.props;
 const pageTitle = title ? `${title} ${settings.site.titleSeparator} ${settings.site.name}` : settings.site.name;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? settings.site.url);
 const rssUrl = new URL("/rss.xml", Astro.site ?? settings.site.url);
@@ -20,6 +20,11 @@ const rssUrl = new URL("/rss.xml", Astro.site ?? settings.site.url);
 </head>
 <body><header class="site-header">
 <a class="site-title" href="/">{settings.site.name}</a>
+{photoCount !== undefined && (
+  <p class="gallery-header-count" id="gallery-result-count" role="status" aria-live="polite">
+    {photoCount} / {photoCount} 枚
+  </p>
+)}
 {settings.header.menu.length > 0 && (
   <div class="header-actions">
     {settings.header.menu.map((item) =>
