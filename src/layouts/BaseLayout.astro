@@ -16,7 +16,13 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? settings.site.url);
 <meta name="twitter:card" content="summary_large_image" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <script is:inline>(() => { const saved = localStorage.getItem("theme"); const preferred = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.dataset.theme = saved || preferred; })();</script>
 </head>
-<body><header class="site-header"><a class="site-title" href="/">{settings.site.name}</a><button class="theme-toggle" type="button" aria-label="ダークモードに切り替え" title="ダークモードに切り替え">
+<body><header class="site-header">
+<a class="site-title" href="/">{settings.site.name}</a>
+<div class="header-actions">
+<button class="search-open" id="search-open" type="button" aria-label="写真を検索" title="写真を検索" aria-haspopup="dialog" aria-controls="photo-search-dialog">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+</button>
+<button class="theme-toggle" type="button" aria-label="ダークモードに切り替え" title="ダークモードに切り替え">
   <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M20.2 15.1A8.6 8.6 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z" />
   </svg>
@@ -24,7 +30,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? settings.site.url);
     <circle cx="12" cy="12" r="4" />
     <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
   </svg>
-</button></header>
+</button>
+</div>
+</header>
 <main><slot /></main><footer class="site-footer"><small>© {new Date().getFullYear()} {settings.site.name}</small></footer>
 <script>
   const button = document.querySelector<HTMLButtonElement>(".theme-toggle");
