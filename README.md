@@ -59,6 +59,11 @@ EXIFから撮影日時・メーカー・カメラ・レンズ・絞り値・シ�
 
 生成された `src/data/photos.generated.json` は自動生成ファイルで、Git管理対象外です。直接編集せず、写真と `photos.meta.json` を編集してください。
 
+
+## Search and filters
+
+The gallery supports keyword search across file names, titles, descriptions, tags, camera names, and lens names. You can also filter by tag, camera, lens, and a shooting-date range. Filtering runs in the browser and updates the PhotoSwipe slide list to include only matching photos.
+
 ## Configuration
 
 サイト情報とギャラリー表示設定は `src/config/settings.ts` にまとめています。
