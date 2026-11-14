@@ -55,7 +55,7 @@ src/images/
 }
 ```
 
-EXIFから撮影日時・メーカー・カメラ・レンズ・絞り値・シャッター速度・ISO感度を取得します。GPS位置情報は取得・保存しません。カメラやレンズ名がEXIFに記録されていない場合は、`photos.meta.json` の `camera` と `lens` で個別に指定できます。手動指定がある場合はEXIFの値より優先します。
+EXIFから撮影日時・メーカー・カメラ・レンズ・絞り値・シャッター速度・ISO感度を取得します。WebPはSharpでEXIFチャンクを取り出して必要なTIFFタグを読み取り、その他の対応形式はexifrで読み取ります。GPS位置情報は取得・保存しません。カメラやレンズ名がEXIFに記録されていない場合は、`photos.meta.json` の `camera` と `lens` で個別に指定できます。手動指定がある場合はEXIFの値より優先します。
 
 生成された `src/data/photos.generated.json` は自動生成ファイルで、Git管理対象外です。直接編集せず、写真と `photos.meta.json` を編集してください。
 
