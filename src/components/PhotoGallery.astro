@@ -44,6 +44,7 @@ const { photos } = Astro.props;
   const galleryElement = document.querySelector<HTMLElement>("#photo-gallery");
 
   if (galleryElement) {
+    const photoLinks = Array.from(galleryElement.querySelectorAll<HTMLAnchorElement>("a"));
     const lightbox = new PhotoSwipeLightbox({
       gallery: galleryElement,
       children: "a",
