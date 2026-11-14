@@ -8,6 +8,9 @@ Astroで構築する、シンプルで軽量なフォトギャラリー。
 - PhotoSwipe 5（MIT License）
 - exifr（MIT License）
 - Sharp（画像処理）
+- Kosugi Maru（日本語フォント・Apache-2.0）
+- Montserrat（英数字フォント・SIL OFL 1.1）
+- Fontsource（ローカル配信）
 - npm
 
 ## Development
@@ -18,6 +21,8 @@ npm run dev
 ```
 
 写真を追加すると、起動・チェック・ビルドの前にEXIF情報と写真データが自動生成されます。手動で更新する場合は `npm run photos:generate` を実行します。
+
+フォントはFontsourceパッケージからローカル配信します。Google Fontsなどの外部フォントサーバーへの接続は不要です。
 
 ## Build
 
@@ -61,6 +66,15 @@ EXIFから撮影日時・メーカー・カメラ・レンズ・絞り値・シ�
 
 生成された `src/data/photos.generated.json` は自動生成ファイルで、Git管理対象外です。直接編集せず、写真と `photos.meta.json` を編集してください。
 
+
+## Fonts
+
+日本語にはKosugi Maru、英数字にはMontserratを使用します。フォントファイルはFontsourceのnpmパッケージに含まれ、Astro/Viteのビルド時にサイト内アセットとして出力されます。通常の閲覧時にGoogle Fontsなどの外部フォントサーバーへ接続する必要はありません。
+
+- Kosugi Maru: `@fontsource/kosugi-maru`（weight 400、Apache-2.0）
+- Montserrat: `@fontsource-variable/montserrat`（variable weight 100–900、SIL OFL 1.1）
+
+CSSのフォント指定は `src/styles/global.css` の `:root` にあります。
 
 ## Search and filters
 
