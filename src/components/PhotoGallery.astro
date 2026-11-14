@@ -22,6 +22,10 @@ const { photos } = Astro.props;
       data-date={photo.takenAt ?? ""}
       data-camera={(photo.camera ?? "").toLowerCase()}
       data-lens={(photo.lens ?? "").toLowerCase()}
+      data-camera-label={photo.camera ?? ""}
+      data-lens-label={photo.lens ?? ""}
+      data-title={photo.title}
+      data-description={photo.description}
       style={`--photo-ratio:${photo.ratio}`}
       aria-label={photo.alt || photo.title || "写真を拡大"}
     >
@@ -42,11 +46,99 @@ const { photos } = Astro.props;
   const galleryElement = document.querySelector<HTMLElement>("#photo-gallery");
 
   if (galleryElement) {
+    const photoLinks = Array.from(galleryElement.querySelectorAll<HTMLAnchorElement>("a"));
     const lightbox = new PhotoSwipeLightbox({
       gallery: galleryElement,
       children: "a",
       pswpModule: () => import("photoswipe"),
       showHideAnimationType: "fade",
+      bgOpacity: 0.92,
+      paddingFn: (viewportSize) => ({
+        top: 36,
+        bottom: viewportSize.y < 560 ? 112 : viewportSize.x < 640 ? 124 : 148,
+        left: viewportSize.x < 640 ? 12 : 24,
+        right: viewportSize.x < 640 ? 12 : 24,
+      }),
+    });
+
+    lightbox.on("uiRegister", () => {
+      const pswp = lightbox.pswp;
+      if (!pswp) return;
+
+      pswp.ui.registerElement({
+        name: "gallery-caption",
+        className: "pswp__gallery-caption",
+        appendTo: "root",
+        onInit: (element, instance) => {
+          const main = document.createElement("span");
+          main.className = "pswp__gallery-caption-main";
+          const secondary = document.createElement("span");
+          secondary.className = "pswp__gallery-caption-secondary";
+          element.append(main, secondary);
+
+          const updateCaption = () => {
+            const link = photoLinks[instance.currIndex];
+            if (!link) return;
+            const camera = link.dataset.cameraLabel || "";
+            const lens = link.dataset.lensLabel || "";
+            const cameraAndLens = [camera, lens].filter(Boolean).join(" / ");
+            const title = link.dataset.title || "";
+            const description = link.dataset.description || "";
+            main.textContent = cameraAndLens || title || description;
+            secondary.textContent = cameraAndLens ? (title || description) : "";
+            element.hidden = !main.textContent && !secondary.textContent;
+          };
+
+          instance.on("change", updateCaption);
+          updateCaption();
+        },
+      });
+
+      pswp.ui.registerElement({
+        name: "gallery-thumbnails",
+        className: "pswp__gallery-thumbnails",
+        appendTo: "root",
+        onInit: (element, instance) => {
+          const buttons: HTMLButtonElement[] = [];
+
+          photoLinks.forEach((link, index) => {
+            const image = link.querySelector<HTMLImageElement>("img");
+            if (!image) return;
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "pswp__gallery-thumbnail";
+            button.setAttribute("aria-label", link.getAttribute("aria-label") || `写真 ${index + 1}`);
+            button.setAttribute("aria-current", "false");
+
+            const thumbnail = document.createElement("img");
+            thumbnail.src = image.currentSrc || image.src;
+            thumbnail.alt = "";
+            thumbnail.loading = "lazy";
+            thumbnail.decoding = "async";
+            button.append(thumbnail);
+            button.addEventListener("click", () => instance.goTo(index));
+            element.append(button);
+            buttons.push(button);
+          });
+
+          const updateActiveThumbnail = () => {
+            buttons.forEach((button, index) => {
+              const isActive = index === instance.currIndex;
+              button.classList.toggle("is-active", isActive);
+              button.setAttribute("aria-current", isActive ? "true" : "false");
+            });
+            buttons[instance.currIndex]?.scrollIntoView({
+              behavior: "smooth",
+              block: "nearest",
+              inline: "center",
+            });
+          };
+
+          instance.on("change", updateActiveThumbnail);
+          updateActiveThumbnail();
+        },
+      });
     });
 
     lightbox.init();
