@@ -208,8 +208,9 @@ function parseWebpTiffExif(exifBuffer) {
     exposureTime: exifIfd.get(0x829a) ?? null,
     fNumber: exifIfd.get(0x829d) ?? null,
     iso: exifIfd.get(0x8827) ?? exifIfd.get(0x8833) ?? null,
-    lensMake: exifIfd.get(0xa433) ?? null,
-    lensModel: exifIfd.get(0xa434) ?? null,
+    // Some WebP files store LensMake / LensModel in IFD0 instead of ExifIFD.
+    lensMake: ifd0.get(0xa433) ?? exifIfd.get(0xa433) ?? null,
+    lensModel: ifd0.get(0xa434) ?? exifIfd.get(0xa434) ?? null,
   };
 }
 
