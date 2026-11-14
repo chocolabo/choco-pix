@@ -49,7 +49,7 @@ const showHomeHeading =
   settings.home.heading.showTitle ||
   settings.home.heading.showDescription;
 ---
-<BaseLayout>
+<BaseLayout photoCount={photos.length > 0 ? photos.length : undefined}>
   {showHomeHeading && (
     <section class="page-heading">
       {settings.home.heading.showEyebrow && <p class="eyebrow">PHOTO COLLECTION</p>}
