@@ -100,7 +100,6 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
 
     <div class="search-dialog__footer">
       <button class="gallery-filter-reset" id="photo-filter-reset" type="button">条件をクリア</button>
-      <button class="search-dialog__done" id="photo-search-done" type="button">閉じる</button>
     </div>
   </div>
 </dialog>
@@ -152,7 +151,6 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   const searchDialog = document.querySelector<HTMLDialogElement>("#photo-search-dialog");
   const searchOpenButton = document.querySelector<HTMLButtonElement>("#search-open");
   const searchCloseButton = document.querySelector<HTMLButtonElement>("#photo-search-close");
-  const searchDoneButton = document.querySelector<HTMLButtonElement>("#photo-search-done");
   const searchInput = document.querySelector<HTMLInputElement>("#photo-search");
   const tagSelect = document.querySelector<HTMLSelectElement>("#photo-filter-tag");
   const cameraSelect = document.querySelector<HTMLSelectElement>("#photo-filter-camera");
@@ -241,7 +239,6 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   };
 
   searchCloseButton?.addEventListener("click", closeSearchDialog);
-  searchDoneButton?.addEventListener("click", closeSearchDialog);
   searchDialog?.addEventListener("click", (event) => {
     if (event.target === searchDialog) closeSearchDialog();
   });
