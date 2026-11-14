@@ -84,6 +84,22 @@ header: {
 
 利用できる項目は `rss`（RSSフィード）、`search`（写真検索）、`theme`（テーマ切り替え）です。配列から項目を削除すると非表示になり、配列の順番を変更するとヘッダーでの表示順も変わります。RSSアイコンは `settings.site.rssEnabled` が `true` の場合に限り表示されます。
 
+## Top page heading
+
+トップページ上部の紹介エリアは、`src/config/settings.ts` の `settings.home.heading` で各要素の表示・非表示を個別に切り替えられます。
+
+```ts
+home: {
+  heading: {
+    showEyebrow: true,     // 「PHOTO COLLECTION」
+    showTitle: true,       // メイン見出し
+    showDescription: true, // 説明文
+  },
+},
+```
+
+表示したい項目は `true`、非表示にしたい項目は `false` にします。3項目すべてを `false` にすると、紹介エリア全体が表示されません。
+
 ## Configuration
 
 サイト情報とギャラリー表示設定は `src/config/settings.ts` にまとめています。
