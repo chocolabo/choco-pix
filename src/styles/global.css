@@ -36,29 +36,16 @@ html[data-theme="dark"] .pswp--choco-gallery {
   background: var(--pswp-bg, #fff) !important;
 }
 
-/* Keep only the close button custom. Arrow buttons and SVGs use PhotoSwipe defaults. */
-.pswp--choco-gallery .pswp__button--close {
-  position: relative;
-  margin-top: 48px !important;
-  margin-right: 16px !important;
+/* Use PhotoSwipe default SVG icons without circular button backgrounds. */
+.pswp--choco-gallery .pswp__button--close,
+.pswp--choco-gallery .pswp__button--arrow {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  opacity: 1 !important;
 }
-.pswp--choco-gallery .pswp__button--close::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 0;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--pswp-control-bg, #fff);
-  box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+.pswp--choco-gallery .pswp__button--close {
+  margin-top: 8px !important;
+  margin-right: 16px !important;
 }
 .pswp--choco-gallery .pswp__button--zoom,
 .pswp--choco-gallery .pswp__counter { display: none !important; }
@@ -152,7 +139,7 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 }
 
 @media (max-width: 640px) {
-  .pswp--choco-gallery .pswp__button--close { margin-top: 32px !important; margin-right: 8px !important; }
+  .pswp--choco-gallery .pswp__button--close { margin-top: 4px !important; margin-right: 8px !important; }
   .pswp--choco-gallery .pswp__gallery-caption { right: 10px; bottom: 82px; left: 10px; }
   .pswp--choco-gallery .pswp__gallery-caption-main { font-size: 13px; }
   .pswp--choco-gallery .pswp__gallery-thumbnails {
