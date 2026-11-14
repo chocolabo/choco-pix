@@ -578,11 +578,12 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 .page-heading-spacer {
   height: 24px;
 }
-.gallery-result-count {
-  margin: 0 var(--page-gutter) 12px;
+.gallery-header-count {
+  margin: 0 auto;
   color: var(--color-muted);
   font-size: .85rem;
-  text-align: right;
+  text-align: center;
+  white-space: nowrap;
 }
 .photo-gallery__item[hidden] {
   display: none !important;
@@ -614,6 +615,40 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @media (max-width: 560px) {
+  :root {
+    --header-height: 76px;
+  }
+  .site-header {
+    flex-wrap: wrap;
+    align-content: center;
+    column-gap: 8px;
+    row-gap: 0;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .site-title {
+    order: 1;
+    font-size: .9rem;
+  }
+  .header-actions {
+    order: 2;
+    gap: 4px;
+  }
+  .rss-link,
+  .search-open,
+  .theme-toggle {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+  }
+  .gallery-header-count {
+    order: 3;
+    flex: 0 0 100%;
+    margin: 0;
+    font-size: .72rem;
+    line-height: 18px;
+    text-align: right;
+  }
   .search-dialog {
     width: calc(100% - 24px);
     max-height: 90vh;
