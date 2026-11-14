@@ -283,14 +283,16 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     });
 
     lightbox.addFilter("thumbEl", (thumbEl, _data, index) => {
-      return activePhotoLinks[index]?.querySelector("img") ?? thumbEl;
+      const matchingThumbnail = activePhotoLinks[index]?.querySelector("img");
+      return matchingThumbnail ?? thumbEl ?? document.createElement("img");
     });
 
     lightbox.on("uiRegister", () => {
       const pswp = lightbox.pswp;
-      if (!pswp) return;
+      const ui = pswp?.ui;
+      if (!pswp || !ui) return;
 
-      pswp.ui.registerElement({
+      ui.registerElement({
         name: "gallery-caption",
         className: "pswp__gallery-caption",
         appendTo: "root",
@@ -322,7 +324,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         },
       });
 
-      pswp.ui.registerElement({
+      ui.registerElement({
         name: "gallery-thumbnails",
         className: "pswp__gallery-thumbnails",
         appendTo: "root",
