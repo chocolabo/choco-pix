@@ -74,7 +74,7 @@ EXIFから撮影日時・メーカー・カメラ・レンズ・絞り値・シ�
 - Kosugi Maru: `@fontsource/kosugi-maru`（weight 400、Apache-2.0）
 - Montserrat: `@fontsource-variable/montserrat`（variable weight 100–900、SIL OFL 1.1）
 
-CSSのフォント指定は `src/styles/global.css` の `:root` にあります。
+ライセンス原文は `public/licenses/` に配置し、公開サイトからも確認できるようにしています。CSSのフォント指定は `src/styles/global.css` の `:root` にあります。
 
 ## Search and filters
 
