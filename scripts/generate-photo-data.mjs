@@ -126,9 +126,26 @@ async function readFolderMeta(folderPath, fileNames) {
   }
   let changed = false;
   for (const fileName of fileNames) {
-    if (!Object.hasOwn(meta, fileName)) {
-      meta[fileName] = { alt: "", title: "", description: "", camera: "", lens: "", tags: [] };
+    let entry = meta[fileName];
+
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      entry = { camera: "", lens: "" };
+      meta[fileName] = entry;
       changed = true;
+    }
+
+    const defaults = {
+      alt: "",
+      title: "",
+      description: "",
+      tags: [],
+    };
+
+    for (const [key, defaultValue] of Object.entries(defaults)) {
+      if (!Object.hasOwn(entry, key)) {
+        entry[key] = defaultValue;
+        changed = true;
+      }
     }
   }
   if (changed) {
