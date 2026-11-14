@@ -6,6 +6,7 @@ export const settings = {
     lang: "ja",
     locale: "ja_JP",
     titleSeparator: "|",
+    rssEnabled: true,
     rssLimit: 5,
   },
   gallery: {
