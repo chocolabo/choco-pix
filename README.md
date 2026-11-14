@@ -17,7 +17,7 @@ npm install
 npm run dev
 ```
 
-写真を追加すると、起動前にEXIF情報と写真データが自動生成されます。
+写真を追加すると、起動・チェック・ビルドの前にEXIF情報と写真データが自動生成されます。手動で更新する場合は `npm run photos:generate` を実行します。
 
 ## Build
 
@@ -55,7 +55,7 @@ src/images/
 
 EXIFから取得する項目は、撮影日時・メーカー・カメラ・レンズ・絞り値・シャッター速度・ISO感度です。GPS位置情報は取得・保存しません。
 
-生成された `src/data/photos.generated.json` は自動生成ファイルです。直接編集せず、写真と `photos.meta.json` を編集してください。
+生成された `src/data/photos.generated.json` は自動生成ファイルで、Git管理対象外です。直接編集せず、写真と `photos.meta.json` を編集してください。
 
 ## Configuration
 
