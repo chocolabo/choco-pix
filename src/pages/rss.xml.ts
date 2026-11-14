@@ -4,23 +4,23 @@ import { settings } from "~/config/settings";
 import photos from "~/data/photos.generated.json";
 
 type Photo = {
+  path: string;
   takenAt: string | null;
   alt: string;
   title: string;
   description: string;
-  path: string;
 };
 
 type ImageModule = {
   default: ImageMetadata;
 };
 
-const imageModules = import.meta.glob("/src/images/**/*.{jpg,jpeg,png,webp,avif}", {
-  eager: true,
-}) as Record<string, ImageModule>;
+const imageModules = import.meta.glob<ImageModule>(
+  "/src/images/**/*.{jpg,jpeg,png,webp,avif}",
+  { eager: true },
+);
 
 const imageMap = new Map<string, ImageMetadata>();
-
 for (const [modulePath, module] of Object.entries(imageModules)) {
   const prefix = "/src/images/";
   if (modulePath.startsWith(prefix)) {
@@ -28,24 +28,19 @@ for (const [modulePath, module] of Object.entries(imageModules)) {
   }
 }
 
-function toYMD(takenAt: string | null) {
-  if (!takenAt) return null;
+function getLocalDateKey(value: string | null): string | null {
+  if (!value) return null;
 
-  const date = new Date(takenAt);
+  const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
 
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}${month}${day}`;
+  return `${year}-${month}-${day}`;
 }
 
-function formatDate(ymd: string) {
-  return `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
-}
-
-function escapeHtml(value: string) {
+function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -55,39 +50,43 @@ function escapeHtml(value: string) {
 }
 
 export async function GET(context: { site: URL }) {
-  const seen = new Set<string>();
+  const seenDates = new Set<string>();
 
   const items = (photos as Photo[])
     .map((photo) => {
-      const ymd = toYMD(photo.takenAt);
-      if (!ymd) return null;
-      return { ymd, photo };
+      const dateKey = getLocalDateKey(photo.takenAt);
+      if (!dateKey) return null;
+      return { dateKey, photo };
     })
-    .filter((item): item is { ymd: string; photo: Photo } => item !== null)
-    .filter(({ ymd }) => {
-      if (seen.has(ymd)) return false;
-      seen.add(ymd);
+    .filter((item): item is { dateKey: string; photo: Photo } => item !== null)
+    .filter(({ dateKey }) => {
+      if (seenDates.has(dateKey)) return false;
+      seenDates.add(dateKey);
       return true;
     })
-    .sort((a, b) => b.ymd.localeCompare(a.ymd))
+    .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
     .slice(0, settings.site.rssLimit)
-    .map(({ ymd, photo }) => {
-      const formattedDate = formatDate(ymd);
-      const link = new URL(`/?q=${ymd}`, context.site).toString();
+    .map(({ dateKey, photo }) => {
       const image = imageMap.get(photo.path);
       const imageUrl = image ? new URL(image.src, context.site).toString() : null;
-      const description = photo.description || photo.alt || `${formattedDate}に撮影した写真`;
-      const title = photo.title || formattedDate;
-      const imageAlt = photo.alt || title;
+      const photoUrl = imageUrl ?? new URL("/", context.site).toString();
+      const displayDate = dateKey.replaceAll("-", "/");
+      const description =
+        photo.alt.trim() ||
+        photo.title.trim() ||
+        photo.description.trim() ||
+        `${displayDate}に撮影した写真`;
+
+      const content = imageUrl
+        ? `<p>${escapeHtml(description)}</p><p><a href="${photoUrl}"><img src="${imageUrl}" alt="${escapeHtml(description)}" /></a></p>`
+        : `<p>${escapeHtml(description)}</p>`;
 
       return {
-        title: formattedDate,
+        title: displayDate,
         description,
-        link,
-        pubDate: new Date(photo.takenAt ?? formattedDate),
-        content: imageUrl
-          ? `<p>${escapeHtml(description)}</p><p><a href="${link}"><img src="${imageUrl}" alt="${escapeHtml(imageAlt)}" /></a></p>`
-          : `<p>${escapeHtml(description)}</p>`,
+        link: photoUrl,
+        pubDate: new Date(`${dateKey}T12:00:00`),
+        content,
       };
     });
 
@@ -96,5 +95,6 @@ export async function GET(context: { site: URL }) {
     description: settings.site.description,
     site: context.site,
     items,
+    customData: `<language>${settings.site.lang}</language>`,
   });
 }
