@@ -323,8 +323,7 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 .search-dialog__close:hover {
   background: var(--color-bg);
 }
-.search-dialog__close:focus-visible,
-.search-dialog__done:focus-visible {
+.search-dialog__close:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 3px;
 }
@@ -394,12 +393,11 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 .search-dialog__footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   padding-top: 4px;
 }
-.gallery-filter-reset,
-.search-dialog__done {
+.gallery-filter-reset {
   min-height: 42px;
   padding: 8px 16px;
   border: 1px solid var(--color-border);
@@ -410,17 +408,8 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
   cursor: pointer;
   transition: background-color .2s ease;
 }
-.gallery-filter-reset:hover,
-.search-dialog__done:hover {
+.gallery-filter-reset:hover {
   background: var(--color-bg);
-}
-.search-dialog__done {
-  border-color: var(--color-text);
-  color: var(--color-bg);
-  background: var(--color-text);
-}
-.search-dialog__done:hover {
-  background: var(--color-muted);
 }
 .gallery-result-count {
   margin: 0 var(--page-gutter) 12px;
