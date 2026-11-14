@@ -12,7 +12,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "precheck": "npm run photos:generate",
-    "photos:generate": "node scripts/generate-photo-data.mjs"
+    "photos:generate": "node scripts/generate-photo-data.mjs",
+    "prestart": "npm run photos:generate"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.8",
