@@ -307,12 +307,7 @@ async function main() {
     });
   }
 
-  photos.sort((a, b) => {
-    if (a.takenAt && b.takenAt) return b.takenAt.localeCompare(a.takenAt);
-    if (a.takenAt) return -1;
-    if (b.takenAt) return 1;
-    return b.path.localeCompare(a.path, "ja");
-  });
+// Keep the standard order from the folder/file-name-sorted image list.
 
   await fs.mkdir(path.dirname(OUTPUT_FILE), { recursive: true });
   await fs.writeFile(OUTPUT_FILE, JSON.stringify(photos, null, 2) + "\n", "utf8");
