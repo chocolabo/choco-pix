@@ -10,13 +10,11 @@ const META_FILE_NAME = "photos.meta.json";
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
 const EXIF_TAGS = ["Make", "Model", "LensModel", "Lens", "FNumber", "ExposureTime", "ISO", "DateTimeOriginal", "DateTimeDigitized", "CreateDate"];
 
-function toPosixPath(value) {
-  return value.split(path.sep).join("/");
-}
+function toPosixPath(value) { return value.split(path.sep).join("/"); }
 
 function normalizeText(value) {
   if (value === null || value === undefined) return "";
-  return String(value).normalize("NFKC").replace(/\\s+/g, " ").trim();
+  return String(value).normalize("NFKC").replace(/\s+/g, " ").trim();
 }
 
 function toNumber(value) {
@@ -42,11 +40,11 @@ function normalizeTakenAt(value) {
   if (value === null || value === undefined || value === "") return null;
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
   const raw = normalizeText(value);
-  const exifMatch = raw.match(/^(\\d{4}):(\\d{2}):(\\d{2})[ T](\\d{2}):(\\d{2}):(\\d{2})$/);
-  if (exifMatch) {
-    const parts = exifMatch.slice(1).map(Number);
-    const localDate = new Date(parts[0], parts[1] - 1, parts[2], parts[3], parts[4], parts[5]);
-    return Number.isNaN(localDate.getTime()) ? null : localDate.toISOString();
+  const match = raw.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/);
+  if (match) {
+    const parts = match.slice(1).map(Number);
+    const date = new Date(parts[0], parts[1] - 1, parts[2], parts[3], parts[4], parts[5]);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
   }
   const parsed = new Date(raw);
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
@@ -55,7 +53,7 @@ function normalizeTakenAt(value) {
 function formatAperture(value) {
   if (value === null || value === undefined || value === "") return null;
   const raw = normalizeText(value);
-  if (/^f\\//i.test(raw)) return raw;
+  if (/^f\//i.test(raw)) return raw;
   const number = toNumber(value);
   return number !== null && number > 0 ? "f/" + number : null;
 }
@@ -74,7 +72,7 @@ function normalizeMetaEntry(entry) {
     alt: typeof entry.alt === "string" ? entry.alt : "",
     title: typeof entry.title === "string" ? entry.title : "",
     description: typeof entry.description === "string" ? entry.description : "",
-    tags: Array.isArray(entry.tags) ? entry.tags.filter((tag) => typeof tag === "string").map((tag) => tag.trim()).filter(Boolean) : []
+    tags: Array.isArray(entry.tags) ? entry.tags.filter((tag) => typeof tag === "string").map((tag) => tag.trim()).filter(Boolean) : [],
   };
 }
 
@@ -83,12 +81,8 @@ async function walk(directory) {
   const files = [];
   for (const entry of entries) {
     const fullPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...(await walk(fullPath)));
-      continue;
-    }
-    if (!entry.isFile()) continue;
-    if (IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) files.push(fullPath);
+    if (entry.isDirectory()) files.push(...(await walk(fullPath)));
+    else if (entry.isFile() && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) files.push(fullPath);
   }
   return files;
 }
@@ -97,16 +91,12 @@ async function readFolderMeta(folderPath, fileNames) {
   const metaPath = path.join(folderPath, META_FILE_NAME);
   let meta = {};
   try {
-    const raw = await fs.readFile(metaPath, "utf8");
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(await fs.readFile(metaPath, "utf8"));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("The root value must be a JSON object.");
     meta = parsed;
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
-      meta = {};
-    } else {
-      throw new Error("Could not read " + metaPath + ": " + (error instanceof Error ? error.message : String(error)));
-    }
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") meta = {};
+    else throw new Error("Could not read " + metaPath + ": " + (error instanceof Error ? error.message : String(error)));
   }
   let changed = false;
   for (const fileName of fileNames) {
@@ -116,7 +106,7 @@ async function readFolderMeta(folderPath, fileNames) {
     }
   }
   if (changed) {
-    await fs.writeFile(metaPath, JSON.stringify(meta, null, 2) + "\\n", "utf8");
+    await fs.writeFile(metaPath, JSON.stringify(meta, null, 2) + "\n", "utf8");
     console.log("Updated metadata: " + path.relative(PROJECT_ROOT, metaPath));
   }
   return meta;
@@ -136,7 +126,7 @@ async function readExif(filePath) {
       aperture: formatAperture(tags.FNumber),
       shutterSpeed: formatShutterSpeed(tags.ExposureTime),
       iso: iso !== null ? iso : null,
-      takenAt: normalizeTakenAt(tags.DateTimeOriginal || tags.DateTimeDigitized || tags.CreateDate)
+      takenAt: normalizeTakenAt(tags.DateTimeOriginal || tags.DateTimeDigitized || tags.CreateDate),
     };
   } catch (error) {
     console.warn("Could not read EXIF: " + path.relative(IMAGE_ROOT, filePath) + " (" + (error instanceof Error ? error.message : String(error)) + ")");
@@ -147,6 +137,12 @@ async function readExif(filePath) {
 async function main() {
   await fs.mkdir(IMAGE_ROOT, { recursive: true });
   const imageFiles = (await walk(IMAGE_ROOT)).sort((a, b) => a.localeCompare(b, "ja"));
+  const filesByFolder = new Map();
+  for (const file of imageFiles) {
+    const folder = path.dirname(file);
+    if (!filesByFolder.has(folder)) filesByFolder.set(folder, []);
+    filesByFolder.get(folder).push(path.basename(file));
+  }
   const folderCache = new Map();
   const photos = [];
   for (const fullPath of imageFiles) {
@@ -155,8 +151,7 @@ async function main() {
     const folderPath = path.dirname(fullPath);
     let folderMeta = folderCache.get(folderPath);
     if (!folderMeta) {
-      const names = imageFiles.filter((file) => path.dirname(file) === folderPath).map((file) => path.basename(file));
-      folderMeta = await readFolderMeta(folderPath, names);
+      folderMeta = await readFolderMeta(folderPath, filesByFolder.get(folderPath) || []);
       folderCache.set(folderPath, folderMeta);
     }
     const manual = normalizeMetaEntry(folderMeta[fileName]);
@@ -174,7 +169,7 @@ async function main() {
       alt: manual.alt,
       title: manual.title,
       description: manual.description,
-      tags: manual.tags
+      tags: manual.tags,
     });
   }
   photos.sort((a, b) => {
@@ -184,7 +179,7 @@ async function main() {
     return b.path.localeCompare(a.path, "ja");
   });
   await fs.mkdir(path.dirname(OUTPUT_FILE), { recursive: true });
-  await fs.writeFile(OUTPUT_FILE, JSON.stringify(photos, null, 2) + "\\n", "utf8");
+  await fs.writeFile(OUTPUT_FILE, JSON.stringify(photos, null, 2) + "\n", "utf8");
   console.log("Generated " + photos.length + " photo record(s): " + path.relative(PROJECT_ROOT, OUTPUT_FILE));
   console.log("GPS metadata is not collected.");
 }
