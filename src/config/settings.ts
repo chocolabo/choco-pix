@@ -9,6 +9,13 @@ export const settings = {
     rssEnabled: true,
     rssLimit: 5,
   },
+  home: {
+    heading: {
+      showEyebrow: true,
+      showTitle: true,
+      showDescription: true,
+    },
+  },
   header: {
     // Order the available header actions here, or remove items to hide them.
     menu: ["rss", "search", "theme"] as const,
