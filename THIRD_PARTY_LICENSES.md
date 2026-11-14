@@ -9,6 +9,8 @@ This is an initial inventory of direct dependencies. Review the installed depend
 | @astrojs/sitemap | MIT | Sitemap generation |
 | exifr | MIT | EXIF metadata extraction |
 | PhotoSwipe | MIT | Lightbox |
+| @fontsource/kosugi-maru | Apache-2.0 | Japanese web font (Kosugi Maru) |
+| @fontsource-variable/montserrat | OFL-1.1 | Latin web font (Montserrat) |
 | Sharp | Apache-2.0 | Image processing |
 | TypeScript | Apache-2.0 | Type checking |
 
