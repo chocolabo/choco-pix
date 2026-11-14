@@ -201,6 +201,35 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
   align-items: center;
   gap: 12px;
 }
+.rss-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color .2s ease, color .2s ease;
+}
+.rss-link:hover {
+  background: var(--color-bg);
+}
+.rss-link:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+.rss-link svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .search-open {
   display: inline-flex;
   align-items: center;
