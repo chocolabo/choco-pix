@@ -27,62 +27,79 @@ const tags = [...new Set(photos.flatMap((photo) => photo.tags))].sort((a, b) => 
 const cameras = [...new Set(photos.map((photo) => photo.camera).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "ja"));
 const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "ja"));
 ---
-<section class="gallery-tools" aria-label="写真の検索と絞り込み">
-  <div class="gallery-search">
-    <label for="photo-search">キーワード検索</label>
-    <input
-      id="photo-search"
-      type="search"
-      placeholder="ファイル名・説明・タグ・カメラなど"
-      autocomplete="off"
-    />
-  </div>
-
-  <div class="gallery-filter-fields">
-    <label class="gallery-filter-field" for="photo-filter-tag">
-      <span>タグ</span>
-      <select id="photo-filter-tag">
-        <option value="">すべて</option>
-        {tags.map((tag) => <option value={tag}>{tag}</option>)}
-      </select>
-    </label>
-
-    <label class="gallery-filter-field" for="photo-filter-camera">
-      <span>カメラ</span>
-      <select id="photo-filter-camera">
-        <option value="">すべて</option>
-        {cameras.map((camera) => <option value={camera}>{camera}</option>)}
-      </select>
-    </label>
-
-    <label class="gallery-filter-field" for="photo-filter-lens">
-      <span>レンズ</span>
-      <select id="photo-filter-lens">
-        <option value="">すべて</option>
-        {lenses.map((lens) => <option value={lens}>{lens}</option>)}
-      </select>
-    </label>
-
-    <div class="gallery-date-range">
-      <span class="gallery-date-range__label">撮影日</span>
-      <label for="photo-date-from">
-        <span class="visually-hidden">開始日</span>
-        <input id="photo-date-from" type="date" aria-label="撮影日の開始日" />
-      </label>
-      <span class="gallery-date-range__separator" aria-hidden="true">〜</span>
-      <label for="photo-date-to">
-        <span class="visually-hidden">終了日</span>
-        <input id="photo-date-to" type="date" aria-label="撮影日の終了日" />
-      </label>
+<dialog class="search-dialog" id="photo-search-dialog" aria-labelledby="photo-search-title">
+  <div class="search-dialog__panel">
+    <div class="search-dialog__header">
+      <div>
+        <p class="eyebrow">PHOTO SEARCH</p>
+        <h2 id="photo-search-title">写真を検索</h2>
+      </div>
+      <button class="search-dialog__close" id="photo-search-close" type="button" aria-label="検索を閉じる">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
     </div>
 
-    <button class="gallery-filter-reset" id="photo-filter-reset" type="button">条件をクリア</button>
-  </div>
+    <div class="gallery-search">
+      <label for="photo-search">キーワード</label>
+      <input
+        id="photo-search"
+        type="search"
+        placeholder="ファイル名・説明・タグ・カメラなど"
+        autocomplete="off"
+      />
+    </div>
 
-  <p class="gallery-result-count" id="gallery-result-count" role="status" aria-live="polite">
-    {photos.length}枚の写真
-  </p>
-</section>
+    <div class="gallery-filter-fields">
+      <label class="gallery-filter-field" for="photo-filter-tag">
+        <span>タグ</span>
+        <select id="photo-filter-tag">
+          <option value="">すべて</option>
+          {tags.map((tag) => <option value={tag}>{tag}</option>)}
+        </select>
+      </label>
+
+      <label class="gallery-filter-field" for="photo-filter-camera">
+        <span>カメラ</span>
+        <select id="photo-filter-camera">
+          <option value="">すべて</option>
+          {cameras.map((camera) => <option value={camera}>{camera}</option>)}
+        </select>
+      </label>
+
+      <label class="gallery-filter-field" for="photo-filter-lens">
+        <span>レンズ</span>
+        <select id="photo-filter-lens">
+          <option value="">すべて</option>
+          {lenses.map((lens) => <option value={lens}>{lens}</option>)}
+        </select>
+      </label>
+
+      <div class="gallery-date-range">
+        <span class="gallery-date-range__label">撮影日</span>
+        <label for="photo-date-from">
+          <span class="visually-hidden">開始日</span>
+          <input id="photo-date-from" type="date" aria-label="撮影日の開始日" />
+        </label>
+        <span class="gallery-date-range__separator" aria-hidden="true">〜</span>
+        <label for="photo-date-to">
+          <span class="visually-hidden">終了日</span>
+          <input id="photo-date-to" type="date" aria-label="撮影日の終了日" />
+        </label>
+      </div>
+    </div>
+
+    <div class="search-dialog__footer">
+      <button class="gallery-filter-reset" id="photo-filter-reset" type="button">条件をクリア</button>
+      <button class="search-dialog__done" id="photo-search-done" type="button">閉じる</button>
+    </div>
+  </div>
+</dialog>
+
+<p class="gallery-result-count" id="gallery-result-count" role="status" aria-live="polite">
+  {photos.length}枚の写真
+</p>
 
 <div class="photo-gallery" id="photo-gallery" style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
   {photos.map((photo, index) => (
@@ -123,6 +140,10 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     ? Array.from(galleryElement.querySelectorAll<HTMLAnchorElement>("a"))
     : [];
 
+  const searchDialog = document.querySelector<HTMLDialogElement>("#photo-search-dialog");
+  const searchOpenButton = document.querySelector<HTMLButtonElement>("#search-open");
+  const searchCloseButton = document.querySelector<HTMLButtonElement>("#photo-search-close");
+  const searchDoneButton = document.querySelector<HTMLButtonElement>("#photo-search-done");
   const searchInput = document.querySelector<HTMLInputElement>("#photo-search");
   const tagSelect = document.querySelector<HTMLSelectElement>("#photo-filter-tag");
   const cameraSelect = document.querySelector<HTMLSelectElement>("#photo-filter-camera");
@@ -175,6 +196,22 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     }
     if (noResults) noResults.hidden = activePhotoLinks.length > 0;
   };
+
+  searchOpenButton?.addEventListener("click", () => {
+    if (!searchDialog || searchDialog.open) return;
+    searchDialog.showModal();
+    requestAnimationFrame(() => searchInput?.focus());
+  });
+
+  const closeSearchDialog = () => {
+    if (searchDialog?.open) searchDialog.close();
+  };
+
+  searchCloseButton?.addEventListener("click", closeSearchDialog);
+  searchDoneButton?.addEventListener("click", closeSearchDialog);
+  searchDialog?.addEventListener("click", (event) => {
+    if (event.target === searchDialog) closeSearchDialog();
+  });
 
   searchInput?.addEventListener("input", applyFilters);
   tagSelect?.addEventListener("change", applyFilters);
