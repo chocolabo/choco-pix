@@ -45,18 +45,12 @@ const { photos } = Astro.props;
 
   if (galleryElement) {
     const photoLinks = Array.from(galleryElement.querySelectorAll<HTMLAnchorElement>("a"));
-    const closeSVG = '<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 100 100" width="44" height="44"><path d="M28 28 L72 72 M72 28 L28 72" fill="none" stroke="var(--pswp-icon-color, #333)" stroke-width="5" stroke-linecap="round"/></svg>';
-    const previousSVG = '<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 100 100" width="48" height="48"><path d="M60 20 L30 50 L60 80" fill="none" stroke="var(--pswp-icon-color, #333)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    const nextSVG = '<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 100 100" width="48" height="48"><path d="M40 20 L70 50 L40 80" fill="none" stroke="var(--pswp-icon-color, #333)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
     const lightbox = new PhotoSwipeLightbox({
       gallery: galleryElement,
       children: "a",
       pswpModule: () => import("photoswipe"),
       mainClass: "pswp--choco-gallery",
-      closeSVG,
-      arrowPrevSVG: previousSVG,
-      arrowNextSVG: nextSVG,
       showHideAnimationType: "fade",
       bgOpacity: 0.88,
       paddingFn: (viewportSize) => ({
