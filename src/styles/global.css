@@ -14,6 +14,13 @@ main{min-height:calc(100vh - 120px)}.page-heading{max-width:900px;margin:0 auto;
 .pswp {
   --pswp-bg: var(--color-bg);
   --pswp-icon-color: var(--color-text);
+  --pswp-icon-color-secondary: var(--color-text);
+}
+.pswp .pswp__bg {
+  background: var(--pswp-bg, #fff) !important;
+}
+.pswp .pswp__icn-shadow {
+  display: none;
 }
 .pswp__bg {
   background: var(--color-bg, #fff);
