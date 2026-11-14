@@ -575,6 +575,9 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 .gallery-filter-reset:hover {
   background: var(--color-bg);
 }
+.page-heading-spacer {
+  height: 24px;
+}
 .gallery-result-count {
   margin: 0 var(--page-gutter) 12px;
   color: var(--color-muted);
