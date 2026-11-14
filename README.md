@@ -6,6 +6,7 @@ Astroで構築する、シンプルで軽量なフォトギャラリー。
 
 - Astro 7 / TypeScript
 - PhotoSwipe 5（MIT License）
+- exifr（MIT License）
 - Sharp（画像処理）
 - npm
 
@@ -16,6 +17,8 @@ npm install
 npm run dev
 ```
 
+写真を追加すると、起動前にEXIF情報と写真データが自動生成されます。
+
 ## Build
 
 ```sh
@@ -24,13 +27,39 @@ npm run build
 npm run preview
 ```
 
+## Photo management
+
+写真は `src/images/` 以下にフォルダ分けして保存します。フォルダ名や階層は自由です。
+
+```text
+src/images/
+└── 2026/
+    └── 2026-11-14/
+        ├── photo-01.jpg
+        ├── photo-02.jpg
+        └── photos.meta.json
+```
+
+各フォルダの `photos.meta.json` には、ファイル名をキーにして写真ごとの情報を記述します。ファイルがない場合や新しい写真を追加した場合は、生成スクリプトが初期項目を補います。既存の項目や写真がなくなった後のメタデータは自動削除しません。
+
+```json
+{
+  "photo-01.jpg": {
+    "alt": "夕暮れの海辺",
+    "title": "夕暮れ",
+    "description": "海辺で撮影した夕景。",
+    "tags": ["海", "夕景"]
+  }
+}
+```
+
+EXIFから取得する項目は、撮影日時・メーカー・カメラ・レンズ・絞り値・シャッター速度・ISO感度です。GPS位置情報は取得・保存しません。
+
+生成された `src/data/photos.generated.json` は自動生成ファイルです。直接編集せず、写真と `photos.meta.json` を編集してください。
+
 ## Configuration
 
-サイト情報とギャラリー設定は `src/config/settings.ts` にまとめています。
-
-## Photos
-
-写真管理機能は次の工程で追加します。現時点のトップページはレイアウト確認用の仮データを参照しています。
+サイト情報とギャラリー表示設定は `src/config/settings.ts` にまとめています。
 
 ## License
 
