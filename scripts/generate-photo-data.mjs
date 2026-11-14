@@ -71,6 +71,8 @@ function normalizeMetaEntry(entry) {
     alt: typeof entry.alt === "string" ? entry.alt : "",
     title: typeof entry.title === "string" ? entry.title : "",
     description: typeof entry.description === "string" ? entry.description : "",
+    camera: typeof entry.camera === "string" ? entry.camera.trim() : "",
+    lens: typeof entry.lens === "string" ? entry.lens.trim() : "",
     tags: Array.isArray(entry.tags) ? entry.tags.filter((tag) => typeof tag === "string").map((tag) => tag.trim()).filter(Boolean) : [],
   };
 }
@@ -159,8 +161,8 @@ async function main() {
       path: relativePath,
       fileName,
       folderPath: path.posix.dirname(relativePath) === "." ? "" : path.posix.dirname(relativePath),
-      camera: exif.camera || null,
-      lens: exif.lens || null,
+      camera: manual.camera || exif.camera || null,
+      lens: manual.lens || exif.lens || null,
       aperture: exif.aperture || null,
       shutterSpeed: exif.shutterSpeed || null,
       iso: exif.iso ?? null,
@@ -184,6 +186,9 @@ async function main() {
   const dateCount = photos.filter((photo) => photo.takenAt).length;
   console.log("Generated " + photos.length + " photo record(s): " + path.relative(PROJECT_ROOT, OUTPUT_FILE));
   console.log("EXIF summary: camera " + cameraCount + ", lens " + lensCount + ", date " + dateCount + ".");
+  if (photos.length > 0 && cameraCount === 0 && lensCount === 0) {
+    console.warn("No camera or lens names were read. You can set camera and lens manually in photos.meta.json.");
+  }
   console.log("GPS metadata is not collected.");
 }
 
