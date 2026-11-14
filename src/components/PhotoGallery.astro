@@ -45,12 +45,20 @@ const { photos } = Astro.props;
 
   if (galleryElement) {
     const photoLinks = Array.from(galleryElement.querySelectorAll<HTMLAnchorElement>("a"));
+    const closeSVG = '<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 100 100" width="44" height="44"><path d="M28 28 L72 72 M72 28 L28 72" fill="none" stroke="var(--pswp-icon-color, #333)" stroke-width="5" stroke-linecap="round"/></svg>';
+    const previousSVG = '<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 100 100" width="48" height="48"><path d="M60 20 L30 50 L60 80" fill="none" stroke="var(--pswp-icon-color, #333)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const nextSVG = '<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 100 100" width="48" height="48"><path d="M40 20 L70 50 L40 80" fill="none" stroke="var(--pswp-icon-color, #333)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
     const lightbox = new PhotoSwipeLightbox({
       gallery: galleryElement,
       children: "a",
       pswpModule: () => import("photoswipe"),
+      mainClass: "pswp--choco-gallery",
+      closeSVG,
+      arrowPrevSVG: previousSVG,
+      arrowNextSVG: nextSVG,
       showHideAnimationType: "fade",
-      bgOpacity: 0.92,
+      bgOpacity: 0.88,
       paddingFn: (viewportSize) => ({
         top: 36,
         bottom: viewportSize.y < 560 ? 112 : viewportSize.x < 640 ? 124 : 148,
@@ -75,21 +83,14 @@ const { photos } = Astro.props;
           element.append(main, secondary);
 
           const updateCaption = () => {
-            const currentElement = instance.currSlide?.data.element as HTMLElement | undefined;
-            const currentLink = currentElement?.matches("a")
-              ? currentElement as HTMLAnchorElement
-              : photoLinks[instance.currIndex];
+            const currentLink = photoLinks[instance.currIndex];
+            if (!currentLink) { element.hidden = true; return; }
 
-            if (!currentLink) {
-              element.hidden = true;
-              return;
-            }
-
-            const camera = currentLink.dataset.camera?.trim() || "";
-            const lens = currentLink.dataset.lens?.trim() || "";
+            const camera = currentLink.getAttribute("data-camera")?.trim() || "";
+            const lens = currentLink.getAttribute("data-lens")?.trim() || "";
             const cameraAndLens = [camera, lens].filter(Boolean).join(" / ");
-            const title = currentLink.dataset.title?.trim() || "";
-            const description = currentLink.dataset.description?.trim() || "";
+            const title = currentLink.getAttribute("data-title")?.trim() || "";
+            const description = currentLink.getAttribute("data-description")?.trim() || "";
 
             main.textContent = cameraAndLens || title || description;
             secondary.textContent = cameraAndLens ? (title || description) : "";
@@ -136,11 +137,7 @@ const { photos } = Astro.props;
               button.classList.toggle("is-active", isActive);
               button.setAttribute("aria-current", isActive ? "true" : "false");
             });
-            buttons[instance.currIndex]?.scrollIntoView({
-              behavior: "smooth",
-              block: "nearest",
-              inline: "center",
-            });
+            buttons[instance.currIndex]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
           };
 
           instance.on("change", updateActiveThumbnail);
