@@ -233,7 +233,8 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   const noResults = document.querySelector<HTMLElement>("#gallery-no-results");
   const sortSelect = document.querySelector<HTMLSelectElement>("#gallery-sort");
   const loadMoreSentinel = document.querySelector<HTMLElement>("#gallery-load-sentinel");
-  const loadBatchSize = Math.max(1, Number(galleryElement?.dataset.loadBatchSize) || 30);
+  const loadBatchSize = Math.max(1, Math.floor(Number(galleryElement?.dataset.loadBatchSize)) || 30);
+  const supportsInfiniteScroll = Boolean(loadMoreSentinel && typeof IntersectionObserver !== "undefined");
 
   const originalOrder = new Map(photoLinks.map((link, index) => [link, index] as const));
   let sortedPhotoLinks = [...photoLinks];
@@ -452,7 +453,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     const dateFrom = dateFromInput?.value ?? "";
     const dateTo = dateToInput?.value ?? "";
 
-    displayedPhotoCount = loadBatchSize;
+    displayedPhotoCount = supportsInfiniteScroll ? loadBatchSize : photoLinks.length;
     activePhotoLinks = [];
 
     sortedPhotoLinks.forEach((link) => {
@@ -570,7 +571,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
 
   applySorting();
 
-  if (loadMoreSentinel && typeof IntersectionObserver !== "undefined") {
+  if (supportsInfiniteScroll && loadMoreSentinel) {
     const loadObserver = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) loadNextBatch();
     }, { rootMargin: "600px 0px" });
