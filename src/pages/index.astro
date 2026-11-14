@@ -46,10 +46,12 @@ const photoResults = await Promise.all((rawPhotos as PhotoRecord[]).map(async (p
 const photos = photoResults.filter((photo): photo is NonNullable<typeof photo> => photo !== null);
 ---
 <BaseLayout>
-  <section class="page-heading">
-    <p class="eyebrow">PHOTO COLLECTION</p>
-    <h1>写真を、並べて楽しむ。</h1>
-    <p>日々の風景や、心に残った瞬間を集めたフォトギャラリーです。</p>
-  </section>
+  {(settings.home.heading.showEyebrow || settings.home.heading.showTitle || settings.home.heading.showDescription) && (
+    <section class="page-heading">
+      {settings.home.heading.showEyebrow && <p class="eyebrow">PHOTO COLLECTION</p>}
+      {settings.home.heading.showTitle && <h1>写真を、並べて楽しむ。</h1>}
+      {settings.home.heading.showDescription && <p>日々の風景や、心に残った瞬間を集めたフォトギャラリーです。</p>}
+    </section>
+  )}
   {photos.length > 0 ? <PhotoGallery photos={photos} /> : <p class="empty-gallery">写真はまだ登録されていません。<br />src/images/ に写真を追加してください。</p>}
 </BaseLayout>
