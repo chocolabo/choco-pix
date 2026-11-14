@@ -66,7 +66,9 @@ Open the search modal from the header search icon. The gallery supports keyword 
 
 ## RSS feed
 
-RSSフィードは `/rss.xml` で配信します。撮影日時が記録されている写真を対象に、撮影日ごとに1枚を代表写真として選び、最新の撮影日から `settings.site.rssLimit` 件を掲載します。各項目には撮影日、代替テキストまたは説明文、画像を含めます。ヘッダーのRSSアイコンからもフィードを開けます。
+RSS配信は `src/config/settings.ts` の `settings.site.rssEnabled` で切り替えます。配信する場合は `true`、停止する場合は `false` に設定してください。無効時はヘッダーのRSSアイコンとRSS自動検出リンクを表示せず、ビルド時に `/rss.xml` も生成しません。
+
+RSS配信が有効な場合、撮影日時が記録されている写真を対象に、撮影日ごとに1枚を代表写真として選び、最新の撮影日から `settings.site.rssLimit` 件を掲載します。各項目には撮影日、代替テキストまたは説明文、画像を含めます。
 
 公開前に `src/config/settings.ts` と `astro.config.mjs` のサイトURLを実際の公開URLへ変更してください。現在は `https://example.com` が設定されています。
 
