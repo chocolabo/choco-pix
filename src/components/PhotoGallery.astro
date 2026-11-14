@@ -3,14 +3,87 @@ import "photoswipe/style.css";
 import { settings } from "~/config/settings";
 
 interface Photo {
-  path: string; thumbnailSrc: string; lightboxSrc: string; alt: string; title: string;
-  description: string; tags: string[]; camera: string | null; lens: string | null;
-  takenAt: string | null; width: number; height: number; ratio: number;
-  thumbnailWidth: number; thumbnailHeight: number;
+  path: string;
+  fileName: string;
+  thumbnailSrc: string;
+  lightboxSrc: string;
+  alt: string;
+  title: string;
+  description: string;
+  tags: string[];
+  camera: string | null;
+  lens: string | null;
+  takenAt: string | null;
+  width: number;
+  height: number;
+  ratio: number;
+  thumbnailWidth: number;
+  thumbnailHeight: number;
 }
 interface Props { photos: Photo[] }
 const { photos } = Astro.props;
+
+const tags = [...new Set(photos.flatMap((photo) => photo.tags))].sort((a, b) => a.localeCompare(b, "ja"));
+const cameras = [...new Set(photos.map((photo) => photo.camera).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "ja"));
+const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "ja"));
 ---
+<section class="gallery-tools" aria-label="写真の検索と絞り込み">
+  <div class="gallery-search">
+    <label for="photo-search">キーワード検索</label>
+    <input
+      id="photo-search"
+      type="search"
+      placeholder="ファイル名・説明・タグ・カメラなど"
+      autocomplete="off"
+    />
+  </div>
+
+  <div class="gallery-filter-fields">
+    <label class="gallery-filter-field" for="photo-filter-tag">
+      <span>タグ</span>
+      <select id="photo-filter-tag">
+        <option value="">すべて</option>
+        {tags.map((tag) => <option value={tag}>{tag}</option>)}
+      </select>
+    </label>
+
+    <label class="gallery-filter-field" for="photo-filter-camera">
+      <span>カメラ</span>
+      <select id="photo-filter-camera">
+        <option value="">すべて</option>
+        {cameras.map((camera) => <option value={camera}>{camera}</option>)}
+      </select>
+    </label>
+
+    <label class="gallery-filter-field" for="photo-filter-lens">
+      <span>レンズ</span>
+      <select id="photo-filter-lens">
+        <option value="">すべて</option>
+        {lenses.map((lens) => <option value={lens}>{lens}</option>)}
+      </select>
+    </label>
+
+    <div class="gallery-date-range">
+      <span class="gallery-date-range__label">撮影日</span>
+      <label for="photo-date-from">
+        <span class="visually-hidden">開始日</span>
+        <input id="photo-date-from" type="date" aria-label="撮影日の開始日" />
+      </label>
+      <span class="gallery-date-range__separator" aria-hidden="true">〜</span>
+      <label for="photo-date-to">
+        <span class="visually-hidden">終了日</span>
+        <input id="photo-date-to" type="date" aria-label="撮影日の終了日" />
+      </label>
+    </div>
+
+    <button class="gallery-filter-reset" id="photo-filter-reset" type="button">条件をクリア</button>
+  </div>
+
+  <p class="gallery-result-count" id="gallery-result-count" role="status" aria-live="polite">
+    {photos.length}枚の写真
+  </p>
+</section>
+
 <div class="photo-gallery" id="photo-gallery" style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
   {photos.map((photo, index) => (
     <a
@@ -18,13 +91,14 @@ const { photos } = Astro.props;
       href={photo.lightboxSrc}
       data-pswp-width={photo.width}
       data-pswp-height={photo.height}
-      data-tags={photo.tags.join(" ").toLowerCase()}
-      data-date={photo.takenAt ?? ""}
+      data-tags={photo.tags.join("|")}
+      data-date={photo.takenAt ? photo.takenAt.slice(0, 10) : ""}
       data-ratio={photo.ratio}
       data-camera={photo.camera ?? ""}
       data-lens={photo.lens ?? ""}
       data-title={photo.title}
       data-description={photo.description}
+      data-search={[photo.fileName, photo.path, photo.alt, photo.title, photo.description, photo.camera, photo.lens, ...photo.tags].filter(Boolean).join(" ")}
       style={`--photo-ratio:${photo.ratio}`}
       aria-label={photo.alt || photo.title || "写真を拡大"}
     >
@@ -39,17 +113,90 @@ const { photos } = Astro.props;
     </a>
   ))}
 </div>
+<p class="gallery-no-results" id="gallery-no-results" hidden>条件に一致する写真がありません。</p>
+
 <script>
   import PhotoSwipeLightbox from "photoswipe/lightbox";
 
   const galleryElement = document.querySelector<HTMLElement>("#photo-gallery");
+  const photoLinks = galleryElement
+    ? Array.from(galleryElement.querySelectorAll<HTMLAnchorElement>("a"))
+    : [];
 
-  if (galleryElement) {
-    const photoLinks = Array.from(galleryElement.querySelectorAll<HTMLAnchorElement>("a"));
+  const searchInput = document.querySelector<HTMLInputElement>("#photo-search");
+  const tagSelect = document.querySelector<HTMLSelectElement>("#photo-filter-tag");
+  const cameraSelect = document.querySelector<HTMLSelectElement>("#photo-filter-camera");
+  const lensSelect = document.querySelector<HTMLSelectElement>("#photo-filter-lens");
+  const dateFromInput = document.querySelector<HTMLInputElement>("#photo-date-from");
+  const dateToInput = document.querySelector<HTMLInputElement>("#photo-date-to");
+  const resetButton = document.querySelector<HTMLButtonElement>("#photo-filter-reset");
+  const resultCount = document.querySelector<HTMLElement>("#gallery-result-count");
+  const noResults = document.querySelector<HTMLElement>("#gallery-no-results");
 
+  let activePhotoLinks = [...photoLinks];
+
+  const normalizeSearch = (value: string) =>
+    value.normalize("NFKC").toLocaleLowerCase("ja").trim().replace(/\s+/g, " ");
+
+  const applyFilters = () => {
+    const queryTokens = normalizeSearch(searchInput?.value ?? "").split(" ").filter(Boolean);
+    const selectedTag = tagSelect?.value ?? "";
+    const selectedCamera = cameraSelect?.value ?? "";
+    const selectedLens = lensSelect?.value ?? "";
+    const dateFrom = dateFromInput?.value ?? "";
+    const dateTo = dateToInput?.value ?? "";
+
+    activePhotoLinks = [];
+
+    photoLinks.forEach((link) => {
+      const searchableText = normalizeSearch(link.dataset.search ?? "");
+      const photoTags = (link.dataset.tags ?? "").split("|").filter(Boolean);
+      const photoDate = link.dataset.date ?? "";
+      const matchesQuery = queryTokens.every((token) => searchableText.includes(token));
+      const matchesTag = !selectedTag || photoTags.includes(selectedTag);
+      const matchesCamera = !selectedCamera || link.dataset.camera === selectedCamera;
+      const matchesLens = !selectedLens || link.dataset.lens === selectedLens;
+      const matchesStartDate = !dateFrom || (photoDate !== "" && photoDate >= dateFrom);
+      const matchesEndDate = !dateTo || (photoDate !== "" && photoDate <= dateTo);
+      const isVisible =
+        matchesQuery &&
+        matchesTag &&
+        matchesCamera &&
+        matchesLens &&
+        matchesStartDate &&
+        matchesEndDate;
+
+      link.hidden = !isVisible;
+      if (isVisible) activePhotoLinks.push(link);
+    });
+
+    if (resultCount) {
+      resultCount.textContent = `${activePhotoLinks.length} / ${photoLinks.length} 枚`;
+    }
+    if (noResults) noResults.hidden = activePhotoLinks.length > 0;
+  };
+
+  searchInput?.addEventListener("input", applyFilters);
+  tagSelect?.addEventListener("change", applyFilters);
+  cameraSelect?.addEventListener("change", applyFilters);
+  lensSelect?.addEventListener("change", applyFilters);
+  dateFromInput?.addEventListener("change", applyFilters);
+  dateToInput?.addEventListener("change", applyFilters);
+
+  resetButton?.addEventListener("click", () => {
+    if (searchInput) searchInput.value = "";
+    if (tagSelect) tagSelect.value = "";
+    if (cameraSelect) cameraSelect.value = "";
+    if (lensSelect) lensSelect.value = "";
+    if (dateFromInput) dateFromInput.value = "";
+    if (dateToInput) dateToInput.value = "";
+    applyFilters();
+  });
+
+  applyFilters();
+
+  if (galleryElement && photoLinks.length > 0) {
     const lightbox = new PhotoSwipeLightbox({
-      gallery: galleryElement,
-      children: "a",
       pswpModule: () => import("photoswipe"),
       mainClass: "pswp--choco-gallery",
       showHideAnimationType: "fade",
@@ -60,6 +207,10 @@ const { photos } = Astro.props;
         left: viewportSize.x < 640 ? 12 : 24,
         right: viewportSize.x < 640 ? 12 : 24,
       }),
+    });
+
+    lightbox.addFilter("thumbEl", (thumbEl, _data, index) => {
+      return activePhotoLinks[index]?.querySelector("img") ?? thumbEl;
     });
 
     lightbox.on("uiRegister", () => {
@@ -78,14 +229,14 @@ const { photos } = Astro.props;
           element.append(main, secondary);
 
           const updateCaption = () => {
-            const currentLink = photoLinks[instance.currIndex];
+            const currentLink = activePhotoLinks[instance.currIndex];
             if (!currentLink) { element.hidden = true; return; }
 
-            const camera = currentLink.getAttribute("data-camera")?.trim() || "";
-            const lens = currentLink.getAttribute("data-lens")?.trim() || "";
+            const camera = currentLink.dataset.camera?.trim() || "";
+            const lens = currentLink.dataset.lens?.trim() || "";
             const cameraAndLens = [camera, lens].filter(Boolean).join(" / ");
-            const title = currentLink.getAttribute("data-title")?.trim() || "";
-            const description = currentLink.getAttribute("data-description")?.trim() || "";
+            const title = currentLink.dataset.title?.trim() || "";
+            const description = currentLink.dataset.description?.trim() || "";
 
             main.textContent = cameraAndLens || title || description;
             secondary.textContent = cameraAndLens ? (title || description) : "";
@@ -105,7 +256,7 @@ const { photos } = Astro.props;
         onInit: (element, instance) => {
           const buttons: HTMLButtonElement[] = [];
 
-          photoLinks.forEach((link, index) => {
+          activePhotoLinks.forEach((link, index) => {
             const image = link.querySelector<HTMLImageElement>("img");
             if (!image) return;
 
@@ -133,7 +284,11 @@ const { photos } = Astro.props;
               button.classList.toggle("is-active", isActive);
               button.setAttribute("aria-current", isActive ? "true" : "false");
             });
-            buttons[instance.currIndex]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+            buttons[instance.currIndex]?.scrollIntoView({
+              behavior: "smooth",
+              block: "nearest",
+              inline: "center",
+            });
           };
 
           instance.on("change", updateActiveThumbnail);
@@ -187,7 +342,41 @@ const { photos } = Astro.props;
     });
 
     applyLightboxTheme();
-
     lightbox.init();
+
+    photoLinks.forEach((link) => {
+      link.addEventListener("click", (event) => {
+        const mouseEvent = event as MouseEvent;
+        if (
+          mouseEvent.button !== 0 ||
+          mouseEvent.metaKey ||
+          mouseEvent.ctrlKey ||
+          mouseEvent.shiftKey ||
+          mouseEvent.altKey
+        ) return;
+
+        event.preventDefault();
+        const visibleLinks = photoLinks.filter((photoLink) => !photoLink.hidden);
+        const index = visibleLinks.indexOf(link);
+        if (index < 0) return;
+
+        activePhotoLinks = visibleLinks;
+        const dataSource = visibleLinks.map((photoLink) => {
+          const image = photoLink.querySelector<HTMLImageElement>("img");
+          return {
+            src: photoLink.href,
+            width: Number(photoLink.dataset.pswpWidth),
+            height: Number(photoLink.dataset.pswpHeight),
+            alt: image?.alt || "",
+            msrc: image?.currentSrc || image?.src || "",
+          };
+        });
+
+        lightbox.loadAndOpen(index, dataSource, {
+          x: mouseEvent.clientX,
+          y: mouseEvent.clientY,
+        });
+      });
+    });
   }
 </script>
