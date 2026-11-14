@@ -349,7 +349,7 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 }
 .gallery-search input,
 .gallery-filter-field select,
-.gallery-date-range input {
+.gallery-date-trigger {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -362,9 +362,12 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 }
 .gallery-search input:focus-visible,
 .gallery-filter-field select:focus-visible,
-.gallery-date-range input:focus-visible {
+.gallery-date-trigger:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
+}
+.gallery-date-picker input[type="hidden"] {
+  display: none !important;
 }
 .gallery-filter-fields {
   display: grid;
@@ -379,7 +382,7 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 .gallery-date-range {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: end;
+  align-items: start;
   gap: 8px;
   min-width: 0;
 }
@@ -387,8 +390,135 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
   grid-column: 1 / -1;
 }
 .gallery-date-range__separator {
-  padding-bottom: 10px;
+  padding-top: 34px;
   color: var(--color-muted);
+}
+.gallery-date-picker {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.gallery-date-picker__label {
+  color: var(--color-muted);
+  font-size: .78rem;
+  font-weight: 650;
+}
+.gallery-date-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .18s ease, background-color .18s ease;
+}
+.gallery-date-trigger:hover {
+  border-color: var(--color-muted);
+}
+.gallery-calendar {
+  display: grid;
+  gap: 10px;
+  margin-top: 2px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.gallery-calendar[hidden] {
+  display: none !important;
+}
+.gallery-calendar__header {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 4px;
+}
+.gallery-calendar__month {
+  margin: 0;
+  font-size: .9rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.gallery-calendar__nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  color: var(--color-text);
+  background: var(--color-bg);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.gallery-calendar__nav:hover {
+  background: var(--color-border);
+}
+.gallery-calendar__weekdays,
+.gallery-calendar__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+}
+.gallery-calendar__weekdays {
+  color: var(--color-muted);
+  font-size: .72rem;
+  font-weight: 700;
+}
+.gallery-calendar__weekdays span:first-child {
+  color: #d34b4b;
+}
+.gallery-calendar__weekdays span:last-child {
+  color: #3478c8;
+}
+.gallery-calendar__empty {
+  aspect-ratio: 1;
+}
+.gallery-calendar__day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--color-text);
+  background: transparent;
+  font: inherit;
+  font-size: .82rem;
+  cursor: pointer;
+}
+.gallery-calendar__day.is-sunday {
+  color: #d34b4b;
+}
+.gallery-calendar__day.is-saturday {
+  color: #3478c8;
+}
+.gallery-calendar__day:hover {
+  border-color: var(--color-border);
+  background: var(--color-bg);
+}
+.gallery-calendar__day.is-today {
+  border-color: var(--color-muted);
+  font-weight: 750;
+}
+.gallery-calendar__day.is-selected,
+.gallery-calendar__day.is-selected:hover {
+  border-color: var(--color-text);
+  color: var(--color-surface);
+  background: var(--color-text);
+  font-weight: 750;
+}
+.gallery-calendar__day:focus-visible,
+.gallery-calendar__nav:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
 }
 .search-dialog__footer {
   display: flex;
@@ -460,6 +590,13 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
   .gallery-filter-fields {
     grid-template-columns: 1fr;
     gap: 13px;
+  }
+  .gallery-date-range {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .gallery-date-range__separator {
+    display: none;
   }
   .search-dialog__footer {
     position: sticky;
