@@ -1,0 +1,57 @@
+---
+import { settings } from "~/config/settings";
+import "~/styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = settings.site.description } = Astro.props;
+const pageTitle = title
+  ? `${title} ${settings.site.titleSeparator} ${settings.site.name}`
+  : settings.site.name;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? settings.site.url);
+---
+<!doctype html>
+<html lang={settings.site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={settings.site.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={settings.site.locale} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        const saved = localStorage.getItem("theme");
+        const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = saved || preferred;
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="site-title" href="/">{settings.site.name}</a>
+      <button class="theme-toggle" type="button" aria-label="テーマを切り替える">テーマ</button>
+    </header>
+    <main><slot /></main>
+    <footer class="site-footer"><small>© {new Date().getFullYear()} {settings.site.name}</small></footer>
+    <script>
+      const button = document.querySelector<HTMLButtonElement>(".theme-toggle");
+      button?.addEventListener("click", () => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem("theme", next);
+      });
+    </script>
+  </body>
+</html>
