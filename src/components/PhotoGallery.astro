@@ -238,6 +238,28 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   const normalizeSearch = (value: string) =>
     value.normalize("NFKC").toLocaleLowerCase("ja").trim().replace(/\s+/g, " ");
 
+  const updateKeywordUrl = (value: string) => {
+    const url = new URL(window.location.href);
+    const keyword = value.trim();
+
+    if (keyword) {
+      url.searchParams.set("q", keyword);
+    } else {
+      url.searchParams.delete("q");
+    }
+
+    window.history.replaceState(
+      window.history.state,
+      "",
+      url.pathname + url.search + url.hash,
+    );
+  };
+
+  if (searchInput) {
+    const params = new URLSearchParams(window.location.search);
+    searchInput.value = (params.get("q") ?? "").trim();
+  }
+
   const datePickers = Array.from(
     document.querySelectorAll<HTMLElement>("[data-date-picker]"),
   );
@@ -492,7 +514,12 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     }
   });
 
-  searchInput?.addEventListener("input", applyFilters);
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      updateKeywordUrl(searchInput.value);
+      applyFilters();
+    });
+  }
   tagSelect?.addEventListener("change", applyFilters);
   cameraSelect?.addEventListener("change", applyFilters);
   lensSelect?.addEventListener("change", applyFilters);
@@ -503,6 +530,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
 
   resetButton?.addEventListener("click", () => {
     if (searchInput) searchInput.value = "";
+    updateKeywordUrl("");
     if (tagSelect) tagSelect.value = "";
     if (cameraSelect) cameraSelect.value = "";
     if (lensSelect) lensSelect.value = "";
