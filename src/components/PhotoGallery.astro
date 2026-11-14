@@ -1,0 +1,48 @@
+---
+import PhotoSwipeLightbox from "photoswipe/lightbox";
+import "photoswipe/style.css";
+import { settings } from "~/config/settings";
+
+interface Photo {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+interface Props {
+  photos: Photo[];
+}
+
+const { photos } = Astro.props;
+---
+<div class="photo-gallery" id="photo-gallery" style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
+  {photos.map((photo, index) => (
+    <a
+      class="photo-gallery__item"
+      href={photo.src}
+      data-pswp-width={photo.width}
+      data-pswp-height={photo.height}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={photo.alt || "写真を拡大"}
+    >
+      <img
+        src={photo.src}
+        alt={photo.alt}
+        width={photo.width}
+        height={photo.height}
+        loading={index < settings.gallery.eagerCount ? "eager" : "lazy"}
+        decoding="async"
+      />
+    </a>
+  ))}
+</div>
+<script>
+  const lightbox = new PhotoSwipeLightbox({
+    gallery: "#photo-gallery",
+    children: "a",
+    pswpModule: () => import("photoswipe"),
+  });
+  lightbox.init();
+</script>
