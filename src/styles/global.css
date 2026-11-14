@@ -1,0 +1,40 @@
+:root {
+  color-scheme: light;
+  --color-bg: #f7f6f3;
+  --color-surface: #fff;
+  --color-text: #282725;
+  --color-muted: #77736d;
+  --color-border: #e6e2dc;
+  --page-gutter: clamp(16px, 3vw, 40px);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #171716;
+  --color-surface: #222220;
+  --color-text: #f1efeb;
+  --color-muted: #aaa69e;
+  --color-border: #393733;
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; background: var(--color-bg); }
+body { margin: 0; color: var(--color-text); background: var(--color-bg); line-height: 1.6; }
+a { color: inherit; }
+.site-header { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px var(--page-gutter); border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.site-title { font-size: 1.05rem; font-weight: 650; text-decoration: none; letter-spacing: .02em; }
+.theme-toggle { border: 1px solid var(--color-border); border-radius: 999px; padding: 7px 13px; color: var(--color-text); background: transparent; cursor: pointer; }
+main { min-height: calc(100vh - 120px); }
+.page-heading { max-width: 900px; margin: 0 auto; padding: clamp(44px, 8vw, 96px) var(--page-gutter) 36px; }
+.eyebrow { margin: 0 0 12px; color: var(--color-muted); font-size: .72rem; font-weight: 700; letter-spacing: .16em; }
+.page-heading h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 550; letter-spacing: .03em; }
+.page-heading p:last-child { margin: 14px 0 0; color: var(--color-muted); }
+.photo-gallery { --gallery-gap: 8px; --gallery-row-height: 240px; display: flex; flex-wrap: wrap; gap: var(--gallery-gap); padding: var(--gallery-gap); }
+.photo-gallery::after { content: ""; flex-grow: 999999; }
+.photo-gallery__item { display: block; flex-grow: calc(var(--photo-width, 1) * 1000 / var(--photo-height, 1)); flex-basis: calc(var(--gallery-row-height) * var(--photo-width, 1) / var(--photo-height, 1)); height: var(--gallery-row-height); overflow: hidden; background: var(--color-border); }
+.photo-gallery__item img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+.photo-gallery__item:hover img { transform: scale(1.025); }
+.site-footer { padding: 28px var(--page-gutter); color: var(--color-muted); text-align: center; }
+@media (max-width: 640px) { .photo-gallery { --gallery-row-height: 170px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
