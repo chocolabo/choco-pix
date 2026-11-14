@@ -24,6 +24,8 @@ export const settings = {
     rowHeight: 240,
     gap: 8,
     eagerCount: 12,
+    // Number of photos rendered initially and appended with each infinite-scroll batch.
+    loadBatchSize: 30,
     thumbnailMaxWidth: 900,
     lightboxMaxWidth: 2400,
     thumbnailQuality: 80,
