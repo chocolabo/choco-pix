@@ -64,6 +64,12 @@ EXIFから撮影日時・メーカー・カメラ・レンズ・絞り値・シ�
 
 Open the search modal from the header search icon. The gallery supports keyword search across file names, titles, descriptions, tags, camera names, and lens names, plus filters for tag, camera, lens, and shooting-date range. Filtering runs immediately in the browser and updates the PhotoSwipe slide list to include only matching photos. Search conditions remain active when the modal is closed. The same modal also lets you sort photos by shooting date, either newest first or oldest first. Photos without shooting-date metadata appear last in either sort order.
 
+## RSS feed
+
+RSSフィードは `/rss.xml` で配信します。撮影日時が記録されている写真を対象に、撮影日ごとに1枚を選び、最新の撮影日から `settings.site.rssLimit` 件を掲載します。フィード項目には撮影日、説明文、画像を含めます。フィードURLは `https://サイトのドメイン/rss.xml` です。
+
+公開前に `src/config/settings.ts` と `astro.config.mjs` のサイトURLを実際の公開URLへ変更してください。現在は `https://example.com` が設定されています。
+
 ## Configuration
 
 サイト情報とギャラリー表示設定は `src/config/settings.ts` にまとめています。
