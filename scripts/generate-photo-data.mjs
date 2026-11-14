@@ -114,7 +114,7 @@ async function readFolderMeta(folderPath, fileNames) {
 
 async function readExif(filePath) {
   try {
-    const tags = await exifr.parse(filePath, { tiff: true, exif: true, gps: false, pick: EXIF_TAGS });
+    const tags = await exifr.parse(filePath, { gps: false });
     if (!tags) return {};
     const make = normalizeText(tags.Make);
     const model = normalizeText(tags.Model);
@@ -180,7 +180,11 @@ async function main() {
   });
   await fs.mkdir(path.dirname(OUTPUT_FILE), { recursive: true });
   await fs.writeFile(OUTPUT_FILE, JSON.stringify(photos, null, 2) + "\n", "utf8");
+  const cameraCount = photos.filter((photo) => photo.camera).length;
+  const lensCount = photos.filter((photo) => photo.lens).length;
+  const dateCount = photos.filter((photo) => photo.takenAt).length;
   console.log("Generated " + photos.length + " photo record(s): " + path.relative(PROJECT_ROOT, OUTPUT_FILE));
+  console.log("EXIF summary: camera " + cameraCount + ", lens " + lensCount + ", date " + dateCount + ".");
   console.log("GPS metadata is not collected.");
 }
 
