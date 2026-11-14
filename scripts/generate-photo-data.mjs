@@ -9,6 +9,10 @@ const IMAGE_ROOT = path.join(PROJECT_ROOT, "src", "images");
 const OUTPUT_FILE = path.join(PROJECT_ROOT, "src", "data", "photos.generated.json");
 const META_FILE_NAME = "photos.meta.json";
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
+const CAMERA_ALIASES_FILE = path.join(PROJECT_ROOT, "src", "data", "camera-aliases.json");
+const LENS_ALIASES_FILE = path.join(PROJECT_ROOT, "src", "data", "lens-aliases.json");
+const cameraAliases = JSON.parse(await fs.readFile(CAMERA_ALIASES_FILE, "utf8"));
+const lensAliases = JSON.parse(await fs.readFile(LENS_ALIASES_FILE, "utf8"));
 
 function toPosixPath(value) {
   return value.split(path.sep).join("/");
@@ -17,6 +21,23 @@ function toPosixPath(value) {
 function normalizeText(value) {
   if (value === null || value === undefined) return "";
   return String(value).normalize("NFKC").replace(/\s+/g, " ").trim();
+}
+
+function normalizeCameraName(make, model) {
+  const rawMake = normalizeText(make);
+  const rawModel = normalizeText(model);
+  const aliasKey = [rawMake, rawModel].filter(Boolean).join(" ");
+  const displayName =
+    rawModel && rawMake && !rawModel.toLowerCase().startsWith(rawMake.toLowerCase())
+      ? rawMake + " " + rawModel
+      : (rawModel || rawMake);
+
+  return cameraAliases[aliasKey] || cameraAliases[displayName] || displayName;
+}
+
+function normalizeLensName(value) {
+  const name = normalizeText(value);
+  return lensAliases[name] || name;
 }
 
 function toNumber(value) {
@@ -224,15 +245,12 @@ async function readWebpExif(filePath) {
     return {};
   }
 
-  const make = normalizeText(tags.cameraMake);
-  const model = normalizeText(tags.cameraModel);
-  const camera = model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? make + " " + model : (model || make);
-  const lensMake = normalizeText(tags.lensMake);
-  const lensModel = normalizeText(tags.lensModel);
+  const camera = normalizeCameraName(tags.cameraMake, tags.cameraModel);
+  const lens = normalizeLensName(tags.lensModel || tags.lensMake);
 
   return {
     camera: camera || null,
-    lens: lensModel || lensMake || null,
+    lens: lens || null,
     aperture: formatAperture(tags.fNumber),
     shutterSpeed: formatShutterSpeed(tags.exposureTime),
     iso: toNumber(tags.iso),
@@ -248,13 +266,12 @@ async function readExif(filePath) {
 
     const tags = await exifr.parse(filePath, { gps: false });
     if (!tags) return {};
-    const make = normalizeText(tags.Make);
-    const model = normalizeText(tags.Model);
-    const camera = model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? make + " " + model : (model || make);
+    const camera = normalizeCameraName(tags.Make, tags.Model);
+    const lens = normalizeLensName(tags.LensModel || tags.Lens);
     const iso = toNumber(tags.ISO ?? tags.ISOSpeedRatings);
     return {
       camera: camera || null,
-      lens: normalizeText(tags.LensModel || tags.Lens) || null,
+      lens: lens || null,
       aperture: formatAperture(tags.FNumber),
       shutterSpeed: formatShutterSpeed(tags.ExposureTime),
       iso: iso !== null ? iso : null,
@@ -294,8 +311,8 @@ async function main() {
       path: relativePath,
       fileName,
       folderPath: path.posix.dirname(relativePath) === "." ? "" : path.posix.dirname(relativePath),
-      camera: manual.camera || exif.camera || null,
-      lens: manual.lens || exif.lens || null,
+      camera: normalizeCameraName("", manual.camera) || exif.camera || null,
+      lens: normalizeLensName(manual.lens) || exif.lens || null,
       aperture: exif.aperture || null,
       shutterSpeed: exif.shutterSpeed || null,
       iso: exif.iso ?? null,
