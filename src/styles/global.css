@@ -35,6 +35,8 @@ html[data-theme="dark"] .theme-toggle__icon--sun{display:block}
 main{min-height:calc(100vh - 120px)}.page-heading{max-width:900px;margin:0 auto;padding:clamp(44px,8vw,96px) var(--page-gutter) 36px}.eyebrow{margin:0 0 12px;color:var(--color-muted);font-size:.72rem;font-weight:700;letter-spacing:.16em}.page-heading h1{margin:0;font-size:clamp(1.8rem,4vw,3rem);font-weight:550;letter-spacing:.03em}.page-heading p:last-child{margin:14px 0 0;color:var(--color-muted)}
 .photo-gallery{--gallery-gap:8px;--gallery-row-height:240px;display:flex;flex-wrap:wrap;gap:var(--gallery-gap);padding:var(--gallery-gap)}.photo-gallery::after{content:"";flex-grow:999999}
 .photo-gallery__item{display:block;flex-grow:calc(var(--photo-ratio)*1000);flex-shrink:1;flex-basis:calc(var(--gallery-row-height)*var(--photo-ratio));height:var(--gallery-row-height);max-width:100%;overflow:hidden;background:var(--color-border)}
+.photo-gallery__item[hidden]{display:none!important}
+.gallery-load-sentinel{width:100%;height:1px;pointer-events:none}.gallery-load-sentinel[hidden]{display:none}
 .photo-gallery__item img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .3s ease}.photo-gallery__item:hover img{transform:scale(1.025)}
 .empty-gallery{margin:0 var(--page-gutter) 48px;padding:48px 16px;border:1px dashed var(--color-border);color:var(--color-muted);text-align:center}
 .site-footer{padding:28px var(--page-gutter);color:var(--color-muted);text-align:center}
