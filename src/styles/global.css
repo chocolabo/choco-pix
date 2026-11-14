@@ -50,8 +50,23 @@ html[data-theme="dark"] .pswp--choco-gallery {
   margin-top: 48px !important;
   margin-right: 16px !important;
 }
-.pswp--choco-gallery .pswp__button--arrow--prev { left: 18px !important; }
-.pswp--choco-gallery .pswp__button--arrow--next { right: 18px !important; }
+
+/* PhotoSwipe arrows must stay absolutely positioned at viewport center. */
+.pswp--choco-gallery .pswp__button--arrow {
+  position: absolute !important;
+  top: 50% !important;
+  width: 75px !important;
+  height: 100px !important;
+  margin-top: -50px !important;
+}
+.pswp--choco-gallery .pswp__button--arrow--prev {
+  left: 18px !important;
+  right: auto !important;
+}
+.pswp--choco-gallery .pswp__button--arrow--next {
+  right: 18px !important;
+  left: auto !important;
+}
 .pswp--choco-gallery .pswp__button--close::before,
 .pswp--choco-gallery .pswp__button--arrow--prev::before,
 .pswp--choco-gallery .pswp__button--arrow--next::before {
@@ -163,8 +178,8 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 
 @media (max-width: 640px) {
   .pswp--choco-gallery .pswp__button--close { margin-top: 32px !important; margin-right: 8px !important; }
-  .pswp--choco-gallery .pswp__button--arrow--prev { left: 4px !important; }
-  .pswp--choco-gallery .pswp__button--arrow--next { right: 4px !important; }
+  .pswp--choco-gallery .pswp__button--arrow--prev { left: 4px !important; right: auto !important; }
+  .pswp--choco-gallery .pswp__button--arrow--next { right: 4px !important; left: auto !important; }
   .pswp--choco-gallery .pswp__gallery-caption { right: 10px; bottom: 82px; left: 10px; }
   .pswp--choco-gallery .pswp__gallery-caption-main { font-size: 13px; }
   .pswp--choco-gallery .pswp__gallery-thumbnails {
