@@ -15,7 +15,8 @@ type ImageModule = { default: ImageMetadata };
 const imageModules = import.meta.glob<ImageModule>("/src/images/**/*.{jpg,jpeg,png,webp,avif}", { eager: true });
 const imageMap = new Map<string, ImageMetadata>();
 for (const [modulePath, module] of Object.entries(imageModules)) {
-  imageMap.set(modulePath.replace(/^\\/src\\/images\\//, ""), module.default);
+  const prefix = "/src/images/";
+  if (modulePath.startsWith(prefix)) imageMap.set(modulePath.slice(prefix.length), module.default);
 }
 
 const photoResults = await Promise.all((rawPhotos as PhotoRecord[]).map(async (photo) => {
@@ -26,6 +27,7 @@ const photoResults = await Promise.all((rawPhotos as PhotoRecord[]).map(async (p
   }
   const thumbnailWidth = Math.min(source.width, settings.gallery.thumbnailMaxWidth);
   const lightboxWidth = Math.min(source.width, settings.gallery.lightboxMaxWidth);
+  const thumbnailHeight = Math.max(1, Math.round(source.height * (thumbnailWidth / source.width)));
   const [thumbnail, lightbox] = await Promise.all([
     getImage({ src: source, width: thumbnailWidth, format: "webp", quality: settings.gallery.thumbnailQuality }),
     getImage({ src: source, width: lightboxWidth, format: "webp", quality: settings.gallery.lightboxQuality }),
@@ -34,6 +36,8 @@ const photoResults = await Promise.all((rawPhotos as PhotoRecord[]).map(async (p
     ...photo,
     thumbnailSrc: thumbnail.src,
     lightboxSrc: lightbox.src,
+    thumbnailWidth,
+    thumbnailHeight,
     width: lightboxWidth,
     height: Math.round(source.height * (lightboxWidth / source.width)),
     ratio: source.width / source.height,
