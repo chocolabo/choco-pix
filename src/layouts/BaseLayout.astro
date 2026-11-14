@@ -8,6 +8,22 @@ const { title, description = settings.site.description, photoCount } = Astro.pro
 const pageTitle = title ? `${title} ${settings.site.titleSeparator} ${settings.site.name}` : settings.site.name;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? settings.site.url);
 const rssUrl = new URL("/rss.xml", Astro.site ?? settings.site.url);
+const faviconExtension = settings.site.favicon
+  .split(/[?#]/, 1)[0]
+  .split(".")
+  .pop()
+  ?.toLowerCase();
+const faviconMimeTypes: Record<string, string> = {
+  svg: "image/svg+xml",
+  png: "image/png",
+  ico: "image/x-icon",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  avif: "image/avif",
+};
+const faviconType = faviconExtension ? faviconMimeTypes[faviconExtension] : undefined;
 ---
 <!doctype html>
 <html lang={settings.site.lang}>
@@ -17,7 +33,7 @@ const rssUrl = new URL("/rss.xml", Astro.site ?? settings.site.url);
 <link rel="canonical" href={canonical} /><meta property="og:type" content="website" /><meta property="og:site_name" content={settings.site.name} />
 <meta property="og:title" content={pageTitle} /><meta property="og:description" content={description} /><meta property="og:url" content={canonical} /><meta property="og:locale" content={settings.site.locale} />
 {settings.site.rssEnabled && <link rel="alternate" type="application/rss+xml" title={`${settings.site.name} RSS Feed`} href={rssUrl} />}
-<meta name="twitter:card" content="summary_large_image" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<meta name="twitter:card" content="summary_large_image" />{settings.site.favicon && <link rel="icon" href={settings.site.favicon} type={faviconType} />}
 <script is:inline>(() => { const saved = localStorage.getItem("theme"); const preferred = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.dataset.theme = saved || preferred; })();</script>
 </head>
 <body><header class="site-header">
