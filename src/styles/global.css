@@ -83,22 +83,27 @@ html[data-theme="dark"] .pswp--choco-gallery {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-/* Center the arrow SVG inside its 75x100px PhotoSwipe button. */
+/* Draw arrows with CSS so the chevrons stay exactly centered in the buttons. */
 .pswp--choco-gallery .pswp__button--arrow .pswp__icn {
-  position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  right: auto !important;
-  width: 28px !important;
-  height: 28px !important;
-  margin: 0 !important;
-  transform: translate(-50%, -50%) !important;
-  z-index: 1;
+  display: none !important;
 }
-.pswp--choco-gallery .pswp__button--arrow--next .pswp__icn {
-  left: 50% !important;
-  right: auto !important;
-  transform: translate(-50%, -50%) scaleX(-1) !important;
+.pswp--choco-gallery .pswp__button--arrow::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-top: 2px solid var(--pswp-control-fg, #262626);
+  border-right: 2px solid var(--pswp-control-fg, #262626);
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+}
+.pswp--choco-gallery .pswp__button--arrow--prev::after {
+  transform: translate(-50%, -50%) rotate(225deg);
+}
+.pswp--choco-gallery .pswp__button--arrow--next::after {
+  transform: translate(-50%, -50%) rotate(45deg);
 }
 .pswp--choco-gallery .pswp__icn-shadow { display: none !important; }
 .pswp--choco-gallery .pswp__button--zoom,
