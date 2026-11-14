@@ -381,6 +381,7 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 }
 .gallery-date-range {
   display: grid;
+  grid-column: 1 / -1;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: start;
   gap: 8px;
@@ -416,6 +417,8 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 }
 .gallery-calendar {
   display: grid;
+  width: 100%;
+  max-width: 320px;
   gap: 10px;
   margin-top: 2px;
   padding: 12px;
