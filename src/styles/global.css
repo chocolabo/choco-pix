@@ -123,7 +123,8 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
   display: flex;
   align-items: center;
   gap: 7px;
-  width: min(920px, calc(100% - 32px));
+  width: fit-content;
+  max-width: min(920px, calc(100% - 32px));
   height: 78px;
   padding: 3px 4px;
   overflow-x: auto;
@@ -180,7 +181,8 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
   .pswp--choco-gallery .pswp__gallery-caption-main { font-size: 13px; }
   .pswp--choco-gallery .pswp__gallery-thumbnails {
     bottom: 8px;
-    width: calc(100% - 16px);
+    width: fit-content;
+    max-width: calc(100% - 16px);
     height: 62px;
     gap: 5px;
   }
