@@ -114,7 +114,7 @@ async function readFolderMeta(folderPath, fileNames) {
 
 async function readExif(filePath) {
   try {
-    const tags = await exifr.parse(filePath, EXIF_TAGS);
+    const tags = await exifr.parse(filePath, { tiff: true, exif: true, gps: false, pick: EXIF_TAGS });
     if (!tags) return {};
     const make = normalizeText(tags.Make);
     const model = normalizeText(tags.Model);
