@@ -2,14 +2,46 @@
 import PhotoSwipeLightbox from "photoswipe/lightbox";
 import "photoswipe/style.css";
 import { settings } from "~/config/settings";
-interface Photo { src: string; alt: string; width: number; height: number }
+
+interface Photo {
+  path: string; thumbnailSrc: string; lightboxSrc: string; alt: string; title: string;
+  description: string; tags: string[]; camera: string | null; lens: string | null;
+  takenAt: string | null; width: number; height: number; ratio: number;
+}
 interface Props { photos: Photo[] }
 const { photos } = Astro.props;
 ---
 <div class="photo-gallery" id="photo-gallery" style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
-{photos.map((photo, index) => <a class="photo-gallery__item" href={photo.src} data-pswp-width={photo.width} data-pswp-height={photo.height} target="_blank" rel="noreferrer" aria-label={photo.alt || "写真を拡大"}><img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading={index < settings.gallery.eagerCount ? "eager" : "lazy"} decoding="async" /></a>)}
+  {photos.map((photo, index) => (
+    <a
+      class="photo-gallery__item"
+      href={photo.lightboxSrc}
+      data-pswp-width={photo.width}
+      data-pswp-height={photo.height}
+      data-tags={photo.tags.join(" ").toLowerCase()}
+      data-date={photo.takenAt ?? ""}
+      data-camera={(photo.camera ?? "").toLowerCase()}
+      data-lens={(photo.lens ?? "").toLowerCase()}
+      style={`--photo-ratio:${photo.ratio}`}
+      aria-label={photo.alt || photo.title || "写真を拡大"}
+    >
+      <img
+        src={photo.thumbnailSrc}
+        alt={photo.alt}
+        width={Math.max(1, Math.round(settings.gallery.thumbnailMaxWidth * photo.ratio))}
+        height={settings.gallery.thumbnailMaxWidth}
+        loading={index < settings.gallery.eagerCount ? "eager" : "lazy"}
+        decoding="async"
+      />
+    </a>
+  ))}
 </div>
 <script>
-const lightbox = new PhotoSwipeLightbox({ gallery: "#photo-gallery", children: "a", pswpModule: () => import("photoswipe") });
-lightbox.init();
+  const lightbox = new PhotoSwipeLightbox({
+    gallery: "#photo-gallery",
+    children: "a",
+    pswpModule: () => import("photoswipe"),
+    showHideAnimationType: "fade",
+  });
+  lightbox.init();
 </script>
