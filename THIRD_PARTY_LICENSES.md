@@ -6,6 +6,8 @@ This is an initial inventory of direct dependencies. Review the installed depend
 | --- | --- | --- |
 | Astro | MIT | Framework |
 | @astrojs/check | MIT | Diagnostics |
+| @astrojs/sitemap | MIT | Sitemap generation |
+| exifr | MIT | EXIF metadata extraction |
 | PhotoSwipe | MIT | Lightbox |
 | Sharp | Apache-2.0 | Image processing |
 | TypeScript | Apache-2.0 | Type checking |
