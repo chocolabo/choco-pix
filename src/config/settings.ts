@@ -19,6 +19,18 @@ export const settings = {
     // RSSに掲載する撮影日の数（1日につき1枚）
     rssLimit: 5,
   },
+  about: {
+    // Aboutページとヘッダーメニューのリンクを表示するか
+    enabled: true,
+    // ヘッダーメニューに表示する名称
+    menuLabel: "About",
+    // ページ上部の小見出し
+    eyebrow: "ABOUT",
+    // ページタイトル
+    title: "このサイトについて",
+    // ページの説明文
+    description: "写真を楽しむフォトギャラリーです。",
+  },
   home: {
     // トップページの各見出し要素を表示するか
     heading: {
@@ -28,8 +40,8 @@ export const settings = {
     },
   },
   header: {
-    // ヘッダー項目の表示順。rss・search・themeを指定し、不要な項目は削除
-    menu: ["rss", "search", "theme"] as const,
+    // ヘッダー項目の表示順。about・rss・search・themeを指定し、不要な項目は削除
+    menu: ["about", "rss", "search", "theme"] as const,
   },
   gallery: {
     // 写真一覧の行の高さ（px）
