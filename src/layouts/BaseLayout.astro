@@ -25,11 +25,18 @@ const faviconMimeTypes: Record<string, string> = {
   avif: "image/avif",
 };
 const faviconType = faviconExtension ? faviconMimeTypes[faviconExtension] : undefined;
-const aboutIconName = settings.about.icon
-  .split("-")
-  .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-  .join("");
-const AboutIcon = Lucide[aboutIconName as keyof typeof Lucide] ?? Lucide.BookUser;
+const getLucideIcon = (name: string) => {
+  const componentName = name
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("");
+  return Lucide[componentName as keyof typeof Lucide] ?? Lucide.CircleHelp;
+};
+const AboutIcon = getLucideIcon(settings.header.icons.about);
+const RssIcon = getLucideIcon(settings.header.icons.rss);
+const SearchIcon = getLucideIcon(settings.header.icons.search);
+const ThemeLightIcon = getLucideIcon(settings.header.icons.themeLight);
+const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
 ---
 <!doctype html>
 <html lang={settings.site.lang}>
@@ -52,28 +59,23 @@ const AboutIcon = Lucide[aboutIconName as keyof typeof Lucide] ?? Lucide.BookUse
           item === "about" ? (
             settings.about.enabled && (
               <a class="about-link" href="/about/" aria-label={settings.about.menuLabel} title={settings.about.menuLabel}>
-                <AboutIcon size={19} stroke-width={1.8} aria-hidden="true" />
+                <AboutIcon size={19} aria-hidden="true" />
               </a>
             )
           ) : item === "rss" ? (
             settings.site.rssEnabled && (
               <a class="rss-link" href="/rss.xml" aria-label="RSSフィード" title="RSSフィード">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19a1.5 1.5 0 1 0 0 .01M4 11a9 9 0 0 1 9 9M4 5a15 15 0 0 1 15 15" /></svg>
+                <RssIcon size={19} aria-hidden="true" />
               </a>
             )
           ) : item === "search" ? (
             <button class="search-open" id="search-open" type="button" aria-label="写真を検索" title="写真を検索" aria-haspopup="dialog" aria-controls="photo-search-dialog">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+              <SearchIcon size={19} aria-hidden="true" />
             </button>
           ) : item === "theme" ? (
             <button class="theme-toggle" type="button" aria-label="ダークモードに切り替え" title="ダークモードに切り替え">
-              <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20.2 15.1A8.6 8.6 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z" />
-              </svg>
-              <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3 1.42-1.42" />
-              </svg>
+              <ThemeDarkIcon class="theme-toggle__icon theme-toggle__icon--moon" size={19} aria-hidden="true" />
+              <ThemeLightIcon class="theme-toggle__icon theme-toggle__icon--sun" size={19} aria-hidden="true" />
             </button>
           ) : null
         )}
