@@ -40,6 +40,14 @@ function toExifRational(value) {
     return value.replaceAll(" ", "");
   }
 
+  if (value && typeof value === "object" && "numerator" in value && "denominator" in value) {
+    const numerator = Number(value.numerator);
+    const denominator = Number(value.denominator);
+    if (Number.isFinite(numerator) && Number.isFinite(denominator) && denominator !== 0) {
+      return `${numerator}/${denominator}`;
+    }
+  }
+
   const numeric = Number(value);
   if (!Number.isFinite(numeric) || numeric <= 0) return null;
 
