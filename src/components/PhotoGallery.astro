@@ -607,7 +607,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       bgOpacity: 0.88,
       paddingFn: (viewportSize) => ({
         top: 36,
-        bottom: viewportSize.y < 560 ? 112 : viewportSize.x < 640 ? 124 : 148,
+        bottom: viewportSize.y < 560 ? 158 : viewportSize.x < 640 ? 168 : 190,
         left: viewportSize.x < 640 ? 12 : 24,
         right: viewportSize.x < 640 ? 12 : 24,
       }),
@@ -630,9 +630,78 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         onInit: (element, instance) => {
           const main = document.createElement("span");
           main.className = "pswp__gallery-caption-main";
-          const secondary = document.createElement("span");
-          secondary.className = "pswp__gallery-caption-secondary";
-          element.append(main, secondary);
+          const tagsElement = document.createElement("span");
+          tagsElement.className = "pswp__gallery-caption-tags";
+          const exifElement = document.createElement("div");
+          exifElement.className = "pswp__gallery-caption-exif";
+          element.append(main, tagsElement, exifElement);
+
+          const iconParts = {
+            calendar: [
+              { tag: "path", attrs: { d: "M8 2v4" } },
+              { tag: "path", attrs: { d: "M16 2v4" } },
+              { tag: "rect", attrs: { x: "3", y: "4", width: "18", height: "18", rx: "2" } },
+              { tag: "path", attrs: { d: "M3 10h18" } },
+              { tag: "path", attrs: { d: "M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" } },
+            ],
+            camera: [
+              { tag: "path", attrs: { d: "M14 4h-4l-2 3H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" } },
+              { tag: "circle", attrs: { cx: "12", cy: "13", r: "3" } },
+            ],
+            aperture: [
+              { tag: "circle", attrs: { cx: "12", cy: "12", r: "10" } },
+              { tag: "path", attrs: { d: "m14.31 8 5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16l-5.74-9.94M14.31 16H2.83M16.62 12l-5.74 9.94" } },
+            ],
+            timer: [
+              { tag: "circle", attrs: { cx: "12", cy: "14", r: "8" } },
+              { tag: "path", attrs: { d: "M10 2h4M12 10v4l2.5 1.5" } },
+            ],
+            iso: [
+              { tag: "circle", attrs: { cx: "12", cy: "12", r: "4" } },
+              { tag: "path", attrs: { d: "M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M6.35 17.65l-1.42 1.42M19.07 4.93l-1.42 1.42" } },
+            ],
+          };
+
+          const createIcon = (name: keyof typeof iconParts) => {
+            const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            svg.setAttribute("viewBox", "0 0 24 24");
+            svg.setAttribute("width", "16");
+            svg.setAttribute("height", "16");
+            svg.setAttribute("fill", "none");
+            svg.setAttribute("stroke", "currentColor");
+            svg.setAttribute("stroke-width", "1.8");
+            svg.setAttribute("stroke-linecap", "round");
+            svg.setAttribute("stroke-linejoin", "round");
+            svg.setAttribute("aria-hidden", "true");
+
+            for (const part of iconParts[name]) {
+              const child = document.createElementNS("http://www.w3.org/2000/svg", part.tag);
+              for (const [attribute, value] of Object.entries(part.attrs)) {
+                child.setAttribute(attribute, value);
+              }
+              svg.append(child);
+            }
+            return svg;
+          };
+
+          const createInfoItem = (
+            className: string,
+            ariaLabel: string,
+            iconName: keyof typeof iconParts,
+            value: string,
+          ) => {
+            const item = document.createElement("div");
+            item.className = className;
+            item.setAttribute("role", "group");
+            item.setAttribute("aria-label", ariaLabel);
+            item.append(createIcon(iconName));
+
+            const text = document.createElement("span");
+            text.className = "pswp__gallery-caption-value";
+            text.textContent = value;
+            item.append(text);
+            return item;
+          };
 
           const updateCaption = () => {
             const currentLink = activePhotoLinks[instance.currIndex];
@@ -649,33 +718,66 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
             const description = showDescription ? currentLink.dataset.description?.trim() || "" : "";
             const tags = showTags ? (currentLink.dataset.tags || "").split("|").filter(Boolean) : [];
 
-            const exifItems: string[] = [];
+            main.textContent = [title, description, alt].filter(Boolean).join(" · ");
+            main.hidden = !main.textContent;
+
+            tagsElement.textContent = tags.join(" · ");
+            tagsElement.hidden = tags.length === 0;
+
+            exifElement.replaceChildren();
             if (showExif) {
-              const takenAt = currentLink.dataset.takenAt;
+              const takenAt = currentLink.dataset.takenAt?.trim() || "";
               if (takenAt) {
                 const date = new Date(takenAt);
                 if (!Number.isNaN(date.getTime())) {
-                  exifItems.push(date.toLocaleString("ja-JP", {
+                  const dateLabel = date.toLocaleString("ja-JP", {
                     year: "numeric", month: "2-digit", day: "2-digit",
                     hour: "2-digit", minute: "2-digit",
-                  }));
+                  });
+                  exifElement.append(
+                    createInfoItem("pswp__gallery-caption-row", "撮影日時", "calendar", dateLabel),
+                  );
                 }
               }
+
               const camera = currentLink.dataset.camera?.trim() || "";
               const lens = currentLink.dataset.lens?.trim() || "";
+              if (camera || lens) {
+                const equipment = camera && lens ? camera + " / " + lens : camera || lens;
+                exifElement.append(
+                  createInfoItem("pswp__gallery-caption-row", "カメラ・レンズ", "camera", equipment),
+                );
+              }
+
               const aperture = currentLink.dataset.aperture?.trim() || "";
               const shutterSpeed = currentLink.dataset.shutterSpeed?.trim() || "";
               const iso = currentLink.dataset.iso?.trim() || "";
-              if (camera) exifItems.push(camera);
-              if (lens) exifItems.push(lens);
-              if (aperture) exifItems.push(aperture);
-              if (shutterSpeed) exifItems.push(shutterSpeed);
-              if (iso) exifItems.push("ISO " + iso);
+              const settings = document.createElement("div");
+              settings.className = "pswp__gallery-caption-settings";
+              settings.setAttribute("role", "group");
+              settings.setAttribute("aria-label", "撮影設定");
+
+              if (aperture) {
+                settings.append(
+                  createInfoItem("pswp__gallery-caption-setting", "絞り値 " + aperture, "aperture", aperture),
+                );
+              }
+              if (shutterSpeed) {
+                settings.append(
+                  createInfoItem("pswp__gallery-caption-setting", "シャッター速度 " + shutterSpeed, "timer", shutterSpeed),
+                );
+              }
+              if (iso) {
+                settings.append(
+                  createInfoItem("pswp__gallery-caption-setting", "ISO感度 " + iso, "iso", "ISO " + iso),
+                );
+              }
+
+              if (settings.childElementCount > 0) exifElement.append(settings);
             }
 
-            main.textContent = [title, description, alt].filter(Boolean).join(" · ");
-            secondary.textContent = [...tags, ...exifItems].join(" · ");
-            element.hidden = !main.textContent && !secondary.textContent;
+            exifElement.hidden = exifElement.childElementCount === 0;
+            element.hidden = main.hidden && tagsElement.hidden && exifElement.hidden;
           };
 
           instance.on("change", updateCaption);
@@ -745,7 +847,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
             "--pswp-icon-stroke-color": "#151515",
             "--pswp-control-bg": "#292929",
             "--pswp-caption-fg": "#ffffff",
-            "--pswp-caption-muted": "#e0e0e0",
+            "--pswp-caption-muted": "#d6d6d6",
             "--pswp-thumbnail-border": "#ffffff",
           }
         : {
@@ -754,8 +856,8 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
             "--pswp-icon-color-secondary": "#ffffff",
             "--pswp-icon-stroke-color": "#ffffff",
             "--pswp-control-bg": "#ffffff",
-            "--pswp-caption-fg": "#171717",
-            "--pswp-caption-muted": "#333333",
+            "--pswp-caption-fg": "#ffffff",
+            "--pswp-caption-muted": "#d6d6d6",
             "--pswp-thumbnail-border": "#171717",
           };
 
