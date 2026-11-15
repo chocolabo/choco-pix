@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import * as exifr from "exifr";
+import exifr from "exifr";
 
 const ROOT = process.cwd();
 const SAMPLE_DIRECTORY = path.join(ROOT, "src", "images", "samples");
