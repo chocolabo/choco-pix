@@ -81,7 +81,7 @@ export const settings = {
     menu: ["about", "rss", "search", "theme"] as const,
     // ヘッダーに表示するLucideアイコン名。Lucideのkebab-case名を指定
     icons: {
-      about: "book-user",
+      about: "user-round",
       rss: "rss",
       search: "search",
       themeLight: "sun",
