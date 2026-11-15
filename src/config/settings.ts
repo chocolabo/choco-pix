@@ -48,6 +48,19 @@ export const settings = {
     thumbnailQuality: 80,
     // 拡大表示用WebP画像の品質（1〜100）
     lightboxQuality: 90,
+    // 拡大表示時のキャプションに各情報を表示するか
+    lightboxCaption: {
+      // 写真の代替テキスト
+      showAlt: false,
+      // 写真のタイトル
+      showTitle: true,
+      // 写真の説明文
+      showDescription: true,
+      // 写真のタグ
+      showTags: false,
+      // EXIF情報（撮影日時・カメラ・レンズ・絞り値・シャッター速度・ISO感度）
+      showExif: true,
+    },
   },
   theme: {
     // 初期テーマ（system・light・dark）
