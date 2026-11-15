@@ -1,4 +1,5 @@
 import rss from "@astrojs/rss";
+import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import { settings } from "~/config/settings";
 import photos from "~/data/photos.generated.json";
@@ -20,7 +21,7 @@ type ImageModule = {
 };
 
 const imageModules = import.meta.glob<ImageModule>(
-  "/src/images/**/*.{jpg,jpeg,png,webp,avif}",
+  "/src/images/**/*.{jpg,jpeg,png,webp,avif,JPG,JPEG,PNG,WEBP,AVIF}",
   { eager: true },
 );
 
@@ -56,7 +57,7 @@ function escapeHtml(value: string): string {
 export async function GET(context: { site: URL }) {
   const seenDates = new Set<string>();
 
-  const items = (photos as Photo[])
+  const selectedPhotos = (photos as Photo[])
     .map((photo) => {
       const dateKey = getLocalDateKey(photo.takenAt);
       if (!dateKey) return null;
@@ -69,30 +70,41 @@ export async function GET(context: { site: URL }) {
       return true;
     })
     .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
-    .slice(0, settings.site.rssLimit)
-    .map(({ dateKey, photo }) => {
-      const image = imageMap.get(photo.path);
-      const imageUrl = image ? new URL(image.src, context.site).toString() : null;
-      const photoUrl = imageUrl ?? new URL("/", context.site).toString();
-      const displayDate = dateKey.replaceAll("-", "/");
-      const description =
-        photo.alt.trim() ||
-        photo.title.trim() ||
-        photo.description.trim() ||
-        `${displayDate}に撮影した写真`;
+    .slice(0, settings.site.rssLimit);
 
-      const content = imageUrl
-        ? `<p>${escapeHtml(description)}</p><p><a href="${photoUrl}"><img src="${imageUrl}" alt="${escapeHtml(description)}" /></a></p>`
-        : `<p>${escapeHtml(description)}</p>`;
+  const items = await Promise.all(selectedPhotos.map(async ({ dateKey, photo }) => {
+    const image = imageMap.get(photo.path);
+    const optimizedImage = image
+      ? await getImage({
+          src: image,
+          width: Math.min(image.width, settings.gallery.thumbnailMaxWidth),
+          format: "webp",
+          quality: settings.gallery.thumbnailQuality,
+        })
+      : null;
+    const imageUrl = optimizedImage
+      ? new URL(optimizedImage.src, context.site).toString()
+      : null;
+    const photoUrl = imageUrl ?? new URL("/", context.site).toString();
+    const displayDate = dateKey.replaceAll("-", "/");
+    const description =
+      photo.alt.trim() ||
+      photo.title.trim() ||
+      photo.description.trim() ||
+      `${displayDate}に撮影した写真`;
 
-      return {
-        title: displayDate,
-        description,
-        link: photoUrl,
-        pubDate: new Date(`${dateKey}T12:00:00`),
-        content,
-      };
-    });
+    const content = imageUrl
+      ? `<p>${escapeHtml(description)}</p><p><a href="${photoUrl}"><img src="${imageUrl}" alt="${escapeHtml(description)}" /></a></p>`
+      : `<p>${escapeHtml(description)}</p>`;
+
+    return {
+      title: displayDate,
+      description,
+      link: photoUrl,
+      pubDate: new Date(`${dateKey}T12:00:00`),
+      content,
+    };
+  }));
 
   return rss({
     title: settings.site.name,

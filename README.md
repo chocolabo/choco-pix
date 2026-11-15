@@ -17,7 +17,7 @@ npm run dev
 
 写真を `src/images/` 以下に保存します。フォルダは自由に分けられます。
 
-対応形式：JPG / JPEG / PNG / WebP / AVIF
+対応形式：JPG / JPEG / PNG / WebP / AVIF（拡張子の大文字・小文字に対応）
 
 各フォルダの `photos.meta.json` で写真ごとの情報を管理します。ファイルがない場合や写真を追加した場合は、写真情報の生成時に自動作成・補完されます。
 
@@ -46,13 +46,21 @@ npm run photos:generate
 
 `src/data/photos.generated.json` は自動生成ファイルのため、直接編集しないでください。
 
+同梱サンプル写真をJPEGからWebPに置き換える場合は、次のコマンドを実行します。サンプルフォルダ内のJPEGをWebPに変換し、`photos.meta.json`のファイル名も更新します。カメラ・レンズ・撮影日時・撮影設定に必要なEXIF情報は引き継ぎ、GPS情報はコピーしません。
+
+~~~bash
+npm run photos:convert-samples
+~~~
+
+このコマンドは `src/images/samples/` のサンプル写真だけを対象にします。
+
 ## 設定
 
 サイトやギャラリーの設定は `src/config/settings.ts` で変更します。Aboutページでは、サイト紹介（`about.site`）・プロフィール（`about.profile`）・使用機材（`about.equipment`）を個別に表示・非表示にでき、見出しや本文、プロフィール画像、カメラ・レンズの一覧も設定できます。カメラとレンズはチップラベルで表示されます。プロフィール画像は `public/` に置き、`image` にパスを指定してください。ヘッダーの各アイコンは `header.icons` でLucideのアイコン名を指定できます。About・RSS・検索・ライトモード・ダークモードのアイコンをそれぞれ変更できます。ヘッダーメニューの表示項目と順番は `header.menu` で変更できます。各項目の説明は設定ファイル内のコメントを参照してください。
 
 ファビコンは画像を `public/` に置き、`site.favicon` にパスを指定します。SVG・PNG・ICO・JPG / JPEG・GIF・WebP・AVIFに対応しています。
 
-公開前に、`src/config/settings.ts` の `site.url` と `astro.config.mjs` の `site` を、公開するサイトのURLに変更してください。
+配布用テンプレートの初期URLは `https://example.com` です。実際のサイトとして公開する場合は、`src/config/settings.ts` の `site.url`、`astro.config.mjs` の `site`、`public/robots.txt` のSitemap URLを同じURLに変更してください。
 
 ## チェック・ビルド
 

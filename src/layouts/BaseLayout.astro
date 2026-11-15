@@ -40,7 +40,7 @@ const ThemeLightIcon = getLucideIcon(settings.header.icons.themeLight);
 const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
 ---
 <!doctype html>
-<html lang={settings.site.lang}>
+<html lang={settings.site.lang} data-default-theme={settings.theme.default}>
 <head>
 <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="generator" content={Astro.generator} /><title>{pageTitle}</title><meta name="description" content={description} />
@@ -48,7 +48,15 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
 <meta property="og:title" content={pageTitle} /><meta property="og:description" content={description} /><meta property="og:url" content={canonical} /><meta property="og:locale" content={settings.site.locale} />
 {settings.site.rssEnabled && <link rel="alternate" type="application/rss+xml" title={`${settings.site.name} RSS Feed`} href={rssUrl} />}
 <meta name="twitter:card" content="summary_large_image" />{settings.site.favicon && <link rel="icon" href={settings.site.favicon} type={faviconType} />}
-<script is:inline>(() => { const saved = localStorage.getItem("theme"); const preferred = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.dataset.theme = saved || preferred; })();</script>
+<script is:inline>(() => {
+  const saved = localStorage.getItem("theme");
+  const configured = document.documentElement.dataset.defaultTheme || "system";
+  const preferred = configured === "system"
+    ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+    : configured;
+  const theme = saved === "dark" || saved === "light" ? saved : preferred;
+  document.documentElement.dataset.theme = theme;
+})();</script>
 </head>
 <body><header class="site-header">
 <a class="site-title" href="/">{settings.site.name}</a>

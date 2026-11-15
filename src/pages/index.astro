@@ -12,7 +12,7 @@ type PhotoRecord = {
   alt: string; title: string; description: string; tags: string[];
 };
 type ImageModule = { default: ImageMetadata };
-const imageModules = import.meta.glob<ImageModule>("/src/images/**/*.{jpg,jpeg,png,webp,avif}", { eager: true });
+const imageModules = import.meta.glob<ImageModule>("/src/images/**/*.{jpg,jpeg,png,webp,avif,JPG,JPEG,PNG,WEBP,AVIF}", { eager: true });
 const imageMap = new Map<string, ImageMetadata>();
 for (const [modulePath, module] of Object.entries(imageModules)) {
   const prefix = "/src/images/";
