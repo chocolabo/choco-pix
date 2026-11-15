@@ -1,0 +1,27 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import { settings } from "~/config/settings";
+---
+
+<BaseLayout title={settings.about.title} description={settings.about.description}>
+  <section class="page-heading about-page">
+    {settings.about.eyebrow && <p class="eyebrow">{settings.about.eyebrow}</p>}
+    <h1>{settings.about.title}</h1>
+    <p>{settings.about.description}</p>
+    <p class="about-page__site-name">{settings.site.name}</p>
+  </section>
+</BaseLayout>
+
+<style>
+  .about-page {
+    min-height: 42vh;
+  }
+
+  .about-page__site-name {
+    margin-top: 28px !important;
+    color: var(--color-text) !important;
+    font-size: .9rem;
+    font-weight: 650;
+    letter-spacing: .04em;
+  }
+</style>
