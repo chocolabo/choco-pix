@@ -199,6 +199,23 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 }
 
 /* Header actions */
+.about-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  color: var(--color-text);
+  font-size: .88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+.about-link:hover { color: var(--color-muted); }
+.about-link:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
 .header-actions {
   display: flex;
   align-items: center;
@@ -656,6 +673,7 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
   .header-actions {
     gap: 4px;
   }
+  .about-link { min-height: 34px; padding: 0 5px; font-size: .8rem; }
   .rss-link,
   .search-open,
   .theme-toggle {
