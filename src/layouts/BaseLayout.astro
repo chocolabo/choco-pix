@@ -45,7 +45,9 @@ const faviconType = faviconExtension ? faviconMimeTypes[faviconExtension] : unde
         {settings.header.menu.map((item) =>
           item === "about" ? (
             settings.about.enabled && (
-              <a class="about-link" href="/about/">{settings.about.menuLabel}</a>
+              <a class="about-link" href="/about/" aria-label={settings.about.menuLabel} title={settings.about.menuLabel}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>
+              </a>
             )
           ) : item === "rss" ? (
             settings.site.rssEnabled && (
