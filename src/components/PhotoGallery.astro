@@ -520,11 +520,24 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     if (galleryElement) galleryElement.append(...sortedPhotoLinks);
     applyFilters();
   };
-  searchOpenButton?.addEventListener("click", () => {
+  const openSearchDialog = () => {
     if (!searchDialog || searchDialog.open) return;
     searchDialog.showModal();
     requestAnimationFrame(() => searchInput?.focus());
-  });
+  };
+
+  searchOpenButton?.addEventListener("click", openSearchDialog);
+
+  const currentUrl = new URL(window.location.href);
+  if (currentUrl.searchParams.get("openSearch") === "1") {
+    currentUrl.searchParams.delete("openSearch");
+    window.history.replaceState(
+      window.history.state,
+      "",
+      currentUrl.pathname + currentUrl.search + currentUrl.hash,
+    );
+    openSearchDialog();
+  }
 
   const closeSearchDialog = () => {
     if (searchDialog?.open) searchDialog.close();
