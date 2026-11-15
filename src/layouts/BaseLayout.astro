@@ -70,11 +70,18 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
               </a>
             )
           ) : item === "search" ? (
-            !isAboutPage && (
-              <button class="search-open" id="search-open" type="button" aria-label="写真を検索" title="写真を検索" aria-haspopup="dialog" aria-controls="photo-search-dialog">
-                <SearchIcon size={19} aria-hidden="true" />
-              </button>
-            )
+            <button
+              class="search-open"
+              id="search-open"
+              type="button"
+              aria-label="写真を検索"
+              title="写真を検索"
+              aria-haspopup="dialog"
+              aria-controls="photo-search-dialog"
+              data-search-home={isAboutPage ? "true" : undefined}
+            >
+              <SearchIcon size={19} aria-hidden="true" />
+            </button>
           ) : item === "theme" ? (
             <button class="theme-toggle" type="button" aria-label="ダークモードに切り替え" title="ダークモードに切り替え">
               <ThemeDarkIcon class="theme-toggle__icon theme-toggle__icon--moon" size={19} aria-hidden="true" />
@@ -94,6 +101,13 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
 </header>
 <main><slot /></main><footer class="site-footer"><small>© {new Date().getFullYear()} {settings.site.name}</small></footer>
 <script>
+  const searchButton = document.querySelector<HTMLButtonElement>("#search-open");
+  if (searchButton?.dataset.searchHome === "true") {
+    searchButton.addEventListener("click", () => {
+      window.location.assign("/?openSearch=1");
+    });
+  }
+
   const button = document.querySelector<HTMLButtonElement>(".theme-toggle");
 
   const updateThemeButton = () => {
