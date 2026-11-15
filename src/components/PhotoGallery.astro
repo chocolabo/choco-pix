@@ -639,8 +639,10 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         onInit: (element, instance) => {
           const main = document.createElement("span");
           main.className = "pswp__gallery-caption-main";
-          const tagsElement = document.createElement("span");
+          const tagsElement = document.createElement("div");
           tagsElement.className = "pswp__gallery-caption-tags";
+          tagsElement.setAttribute("role", "group");
+          tagsElement.setAttribute("aria-label", "タグ");
           const exifElement = document.createElement("div");
           exifElement.className = "pswp__gallery-caption-exif";
           element.append(main, tagsElement, exifElement);
@@ -669,6 +671,10 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               { tag: "circle", attrs: { cx: "12", cy: "12", r: "4" } },
               { tag: "path", attrs: { d: "M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M6.35 17.65l-1.42 1.42M19.07 4.93l-1.42 1.42" } },
             ],
+            tag: [
+              { tag: "path", attrs: { d: "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.828 8.828a2 2 0 0 0 2.828 0l6.172-6.172a2 2 0 0 0 0-2.828z" } },
+              { tag: "circle", attrs: { cx: "7", cy: "7", r: "1" } },
+            ],
           };
 
           const createIcon = (name: keyof typeof iconParts) => {
@@ -692,6 +698,12 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
             }
             return svg;
           };
+
+          const tagsIcon = createIcon("tag");
+          tagsIcon.classList.add("pswp__gallery-caption-tags-icon");
+          const tagsValue = document.createElement("span");
+          tagsValue.className = "pswp__gallery-caption-tags-value";
+          tagsElement.append(tagsIcon, tagsValue);
 
           const createInfoItem = (
             className: string,
@@ -730,7 +742,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
             main.textContent = [title, description, alt].filter(Boolean).join(" · ");
             main.hidden = !main.textContent;
 
-            tagsElement.textContent = tags.join(" · ");
+            tagsValue.textContent = tags.join(" · ");
             tagsElement.hidden = tags.length === 0;
 
             exifElement.replaceChildren();

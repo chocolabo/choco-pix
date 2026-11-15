@@ -110,6 +110,21 @@ main{min-height:calc(100vh - 120px)}.page-heading{max-width:900px;margin:0 auto;
   overflow-wrap: anywhere;
 }
 .pswp--choco-gallery .pswp__gallery-caption-tags {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  color: var(--pswp-caption-muted, #d6d6d6);
+}
+.pswp--choco-gallery .pswp__gallery-caption-tags-icon {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  color: var(--pswp-caption-muted, #d6d6d6);
+}
+.pswp--choco-gallery .pswp__gallery-caption-tags-value {
+  min-width: 0;
   color: var(--pswp-caption-muted, #d6d6d6);
   font-size: 11px;
   font-weight: 550;
