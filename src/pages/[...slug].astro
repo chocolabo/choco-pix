@@ -1,0 +1,193 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import { settings } from "~/config/settings";
+
+export function getStaticPaths() {
+  return settings.about.enabled ? [{ params: { slug: "about" } }] : [];
+}
+
+const about = settings.about;
+const profile = about.profile;
+const equipment = about.equipment;
+const hasProfile = Boolean(profile.name || profile.role || profile.image || profile.description);
+const hasEquipment = equipment.cameras.length > 0 || equipment.lenses.length > 0;
+---
+
+<BaseLayout title={about.title} description={about.description}>
+  <div class="about-page">
+    <header class="page-heading about-page__heading">
+      {about.eyebrow && <p class="eyebrow">{about.eyebrow}</p>}
+      <h1>{about.title}</h1>
+    </header>
+
+    {about.site.enabled && (
+      <section class="about-section" aria-labelledby="about-site-title">
+        <h2 id="about-site-title">{about.site.title}</h2>
+        <p class="about-section__description">{about.site.description}</p>
+      </section>
+    )}
+
+    {profile.enabled && hasProfile && (
+      <section class="about-section" aria-labelledby="about-profile-title">
+        <h2 id="about-profile-title">{profile.title}</h2>
+        <div class="about-profile">
+          {profile.image && (
+            <img
+              class="about-profile__image"
+              src={profile.image}
+              alt={profile.imageAlt}
+              loading="lazy"
+            />
+          )}
+          <div class="about-profile__body">
+            {profile.name && <h3 class="about-profile__name">{profile.name}</h3>}
+            {profile.role && <p class="about-profile__role">{profile.role}</p>}
+            {profile.description && (
+              <p class="about-section__description">{profile.description}</p>
+            )}
+          </div>
+        </div>
+      </section>
+    )}
+
+    {equipment.enabled && hasEquipment && (
+      <section class="about-section" aria-labelledby="about-equipment-title">
+        <h2 id="about-equipment-title">{equipment.title}</h2>
+        {equipment.cameras.length > 0 && (
+          <div class="about-equipment__group">
+            <h3>カメラ</h3>
+            <ul class="about-chips" aria-label="使用カメラ">
+              {equipment.cameras.map((camera) => <li>{camera}</li>)}
+            </ul>
+          </div>
+        )}
+        {equipment.lenses.length > 0 && (
+          <div class="about-equipment__group">
+            <h3>レンズ</h3>
+            <ul class="about-chips" aria-label="使用レンズ">
+              {equipment.lenses.map((lens) => <li>{lens}</li>)}
+            </ul>
+          </div>
+        )}
+      </section>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .about-page {
+    width: min(100%, 900px);
+    margin: 0 auto;
+    padding-bottom: clamp(48px, 8vw, 88px);
+  }
+
+  .about-page__heading {
+    padding-bottom: clamp(28px, 5vw, 48px);
+  }
+
+  .about-section {
+    margin: 0 var(--page-gutter);
+    padding: 28px 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .about-section h2 {
+    margin: 0 0 18px;
+    font-size: 1.25rem;
+    font-weight: 650;
+    letter-spacing: .03em;
+  }
+
+  .about-section__description {
+    margin: 0;
+    color: var(--color-muted);
+    white-space: pre-line;
+  }
+
+  .about-profile {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+  }
+
+  .about-profile__image {
+    display: block;
+    flex: 0 0 112px;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .about-profile__body {
+    min-width: 0;
+  }
+
+  .about-profile__name {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+  }
+
+  .about-profile__role {
+    margin: 4px 0 12px;
+    color: var(--color-muted);
+    font-size: .9rem;
+  }
+
+  .about-profile__name + .about-section__description,
+  .about-profile__role + .about-section__description {
+    margin-top: 12px;
+  }
+
+  .about-equipment__group + .about-equipment__group {
+    margin-top: 20px;
+  }
+
+  .about-equipment__group h3 {
+    margin: 0 0 10px;
+    color: var(--color-muted);
+    font-size: .9rem;
+    font-weight: 650;
+  }
+
+  .about-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .about-chips li {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 5px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    font-size: .82rem;
+    line-height: 1.4;
+  }
+
+  @media (max-width: 560px) {
+    .about-profile {
+      gap: 16px;
+    }
+
+    .about-profile__image {
+      flex-basis: 84px;
+      width: 84px;
+      height: 84px;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .about-profile {
+      flex-direction: column;
+    }
+  }
+</style>

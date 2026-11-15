@@ -1,0 +1,62 @@
+---
+import { getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import rawPhotos from "~/data/photos.generated.json";
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import PhotoGallery from "~/components/PhotoGallery.astro";
+import { settings } from "~/config/settings";
+
+type PhotoRecord = {
+  path: string; fileName: string; folderPath: string; camera: string | null; lens: string | null;
+  aperture: string | null; shutterSpeed: string | null; iso: number | null; takenAt: string | null;
+  alt: string; title: string; description: string; tags: string[];
+};
+type ImageModule = { default: ImageMetadata };
+const imageModules = import.meta.glob<ImageModule>("/src/images/**/*.{jpg,jpeg,png,webp,avif,JPG,JPEG,PNG,WEBP,AVIF}", { eager: true });
+const imageMap = new Map<string, ImageMetadata>();
+for (const [modulePath, module] of Object.entries(imageModules)) {
+  const prefix = "/src/images/";
+  if (modulePath.startsWith(prefix)) imageMap.set(modulePath.slice(prefix.length), module.default);
+}
+
+const photoResults = await Promise.all((rawPhotos as PhotoRecord[]).map(async (photo) => {
+  const source = imageMap.get(photo.path);
+  if (!source) {
+    console.warn("Photo file was not found during the build: " + photo.path);
+    return null;
+  }
+  const thumbnailWidth = Math.min(source.width, settings.gallery.thumbnailMaxWidth);
+  const lightboxWidth = Math.min(source.width, settings.gallery.lightboxMaxWidth);
+  const thumbnailHeight = Math.max(1, Math.round(source.height * (thumbnailWidth / source.width)));
+  const [thumbnail, lightbox] = await Promise.all([
+    getImage({ src: source, width: thumbnailWidth, format: "webp", quality: settings.gallery.thumbnailQuality }),
+    getImage({ src: source, width: lightboxWidth, format: "webp", quality: settings.gallery.lightboxQuality }),
+  ]);
+  return {
+    ...photo,
+    thumbnailSrc: thumbnail.src,
+    lightboxSrc: lightbox.src,
+    thumbnailWidth,
+    thumbnailHeight,
+    width: lightboxWidth,
+    height: Math.round(source.height * (lightboxWidth / source.width)),
+    ratio: source.width / source.height,
+  };
+}));
+const photos = photoResults.filter((photo): photo is NonNullable<typeof photo> => photo !== null);
+const showHomeHeading =
+  settings.home.heading.showEyebrow ||
+  settings.home.heading.showTitle ||
+  settings.home.heading.showDescription;
+---
+<BaseLayout photoCount={photos.length > 0 ? photos.length : undefined}>
+  {showHomeHeading && (
+    <section class="page-heading">
+      {settings.home.heading.showEyebrow && <p class="eyebrow">PHOTO COLLECTION</p>}
+      {settings.home.heading.showTitle && <h1>写真を、並べて楽しむ。</h1>}
+      {settings.home.heading.showDescription && <p>日々の風景や、心に残った瞬間を集めたフォトギャラリーです。</p>}
+    </section>
+  )}
+  {!showHomeHeading && photos.length > 0 && <div class="page-heading-spacer" aria-hidden="true"></div>}
+  {photos.length > 0 ? <PhotoGallery photos={photos} /> : <p class="empty-gallery">写真はまだ登録されていません。<br />src/images/ に写真を追加してください。</p>}
+</BaseLayout>

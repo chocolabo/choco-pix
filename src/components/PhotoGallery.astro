@@ -1,0 +1,931 @@
+---
+import "photoswipe/style.css";
+import { CalendarDays } from "@lucide/astro";
+import { settings } from "~/config/settings";
+
+interface Photo {
+  path: string;
+  fileName: string;
+  thumbnailSrc: string;
+  lightboxSrc: string;
+  alt: string;
+  title: string;
+  description: string;
+  tags: string[];
+  camera: string | null;
+  lens: string | null;
+  aperture: string | null;
+  shutterSpeed: string | null;
+  iso: number | null;
+  takenAt: string | null;
+  width: number;
+  height: number;
+  ratio: number;
+  thumbnailWidth: number;
+  thumbnailHeight: number;
+}
+interface Props { photos: Photo[] }
+const { photos } = Astro.props;
+
+const tags = [...new Set(photos.flatMap((photo) => photo.tags))].sort((a, b) => a.localeCompare(b, "ja"));
+const cameras = [...new Set(photos.map((photo) => photo.camera).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "ja"));
+const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "ja"));
+---
+<dialog class="search-dialog" id="photo-search-dialog" aria-labelledby="photo-search-title">
+  <div class="search-dialog__panel">
+    <div class="search-dialog__header">
+      <div>
+        <p class="eyebrow">PHOTO SEARCH</p>
+        <h2 id="photo-search-title">Search Photos</h2>
+      </div>
+      <button class="search-dialog__close" id="photo-search-close" type="button" aria-label="Close search">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="gallery-search">
+      <label for="photo-search">Keyword</label>
+      <input
+        id="photo-search"
+        type="search"
+        placeholder="Filename, description, tags, camera..."
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="gallery-filter-fields">
+      <label class="gallery-filter-field" for="photo-filter-tag">
+        <span>Tag</span>
+        <select id="photo-filter-tag">
+          <option value="">All</option>
+          {tags.map((tag) => <option value={tag}>{tag}</option>)}
+        </select>
+      </label>
+
+      <label class="gallery-filter-field" for="photo-filter-camera">
+        <span>Camera</span>
+        <select id="photo-filter-camera">
+          <option value="">All</option>
+          {cameras.map((camera) => <option value={camera}>{camera}</option>)}
+        </select>
+      </label>
+
+      <label class="gallery-filter-field" for="photo-filter-lens">
+        <span>Lens</span>
+        <select id="photo-filter-lens">
+          <option value="">All</option>
+          {lenses.map((lens) => <option value={lens}>{lens}</option>)}
+        </select>
+      </label>
+
+      <div class="gallery-date-range">
+        <span class="gallery-date-range__label">Date taken</span>
+
+        <div class="gallery-date-picker" data-date-picker="from">
+          <label class="gallery-date-picker__label" for="photo-date-from-text">From</label>
+          <div class="gallery-date-input-row">
+            <input
+              class="gallery-date-text"
+              id="photo-date-from-text"
+              type="text"
+              inputmode="numeric"
+              placeholder="YYYY/MM/DD"
+              autocomplete="off"
+              aria-label="Start date"
+            />
+            <button
+              class="gallery-calendar-toggle"
+              id="photo-date-from-trigger"
+              type="button"
+              aria-label="Open start date calendar"
+              aria-expanded="false"
+              aria-controls="photo-date-from-calendar"
+            >
+              <CalendarDays size={19} aria-hidden="true" />
+            </button>
+            <input id="photo-date-from" type="hidden" />
+          </div>
+          <div class="gallery-calendar" id="photo-date-from-calendar" hidden>
+            <div class="gallery-calendar__header">
+              <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label="Previous month">‹</button>
+              <p class="gallery-calendar__month" aria-live="polite"></p>
+              <button class="gallery-calendar__nav" type="button" data-calendar-next aria-label="Next month">›</button>
+            </div>
+            <div class="gallery-calendar__weekdays" aria-hidden="true">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            </div>
+            <div class="gallery-calendar__days"></div>
+          </div>
+        </div>
+
+        <span class="gallery-date-range__separator" aria-hidden="true">to</span>
+
+        <div class="gallery-date-picker" data-date-picker="to">
+          <label class="gallery-date-picker__label" for="photo-date-to-text">To</label>
+          <div class="gallery-date-input-row">
+            <input
+              class="gallery-date-text"
+              id="photo-date-to-text"
+              type="text"
+              inputmode="numeric"
+              placeholder="YYYY/MM/DD"
+              autocomplete="off"
+              aria-label="End date"
+            />
+            <button
+              class="gallery-calendar-toggle"
+              id="photo-date-to-trigger"
+              type="button"
+              aria-label="Open end date calendar"
+              aria-expanded="false"
+              aria-controls="photo-date-to-calendar"
+            >
+              <CalendarDays size={19} aria-hidden="true" />
+            </button>
+            <input id="photo-date-to" type="hidden" />
+          </div>
+          <div class="gallery-calendar" id="photo-date-to-calendar" hidden>
+            <div class="gallery-calendar__header">
+              <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label="Previous month">‹</button>
+              <p class="gallery-calendar__month" aria-live="polite"></p>
+              <button class="gallery-calendar__nav" type="button" data-calendar-next aria-label="Next month">›</button>
+            </div>
+            <div class="gallery-calendar__weekdays" aria-hidden="true">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            </div>
+            <div class="gallery-calendar__days"></div>
+          </div>
+        </div>
+      </div>
+
+      <label class="gallery-filter-field" for="gallery-sort">
+        <span>Sort by</span>
+        <select id="gallery-sort" aria-label="Sort photos by date">
+          <option value="date-desc" selected>Date taken (Newest first)</option>
+          <option value="date-asc">Date taken (Oldest first)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="search-dialog__footer">
+      <button class="gallery-filter-reset" id="photo-filter-reset" type="button">Clear filters</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="photo-gallery" id="photo-gallery" data-load-batch-size={settings.gallery.loadBatchSize} data-caption-show-alt={settings.gallery.lightboxCaption.showAlt} data-caption-show-title={settings.gallery.lightboxCaption.showTitle} data-caption-show-description={settings.gallery.lightboxCaption.showDescription} data-caption-show-tags={settings.gallery.lightboxCaption.showTags} data-caption-show-exif={settings.gallery.lightboxCaption.showExif} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
+  {photos.map((photo, index) => (
+    <a
+      class="photo-gallery__item"
+      hidden={index >= settings.gallery.loadBatchSize}
+      href={photo.lightboxSrc}
+      data-pswp-width={photo.width}
+      data-pswp-height={photo.height}
+      data-tags={photo.tags.join("|")}
+      data-date={photo.takenAt ? photo.takenAt.slice(0, 10) : ""}
+      data-taken-at={photo.takenAt ?? ""}
+      data-ratio={photo.ratio}
+      data-camera={photo.camera ?? ""}
+      data-lens={photo.lens ?? ""}
+      data-aperture={photo.aperture ?? ""}
+      data-shutter-speed={photo.shutterSpeed ?? ""}
+      data-iso={photo.iso ?? ""}
+      data-title={photo.title}
+      data-description={photo.description}
+      data-search={[photo.fileName, photo.path, photo.alt, photo.title, photo.description, photo.camera, photo.lens, ...photo.tags].filter(Boolean).join(" ")}
+      style={`--photo-ratio:${photo.ratio}`}
+      aria-label={photo.alt || photo.title || "写真を拡大"}
+    >
+      <img
+        src={photo.thumbnailSrc}
+        alt={photo.alt}
+        width={photo.thumbnailWidth}
+        height={photo.thumbnailHeight}
+        loading={index < Math.min(settings.gallery.eagerCount, settings.gallery.loadBatchSize) ? "eager" : "lazy"}
+        decoding="async"
+      />
+    </a>
+  ))}
+</div>
+<p class="gallery-no-results" id="gallery-no-results" hidden>条件に一致する写真がありません。</p>
+<div class="gallery-load-sentinel" id="gallery-load-sentinel" aria-hidden="true"></div>
+
+<script>
+  import PhotoSwipeLightbox from "photoswipe/lightbox";
+
+  const galleryElement = document.querySelector<HTMLElement>("#photo-gallery");
+  const photoLinks = galleryElement
+    ? Array.from(galleryElement.querySelectorAll<HTMLAnchorElement>("a"))
+    : [];
+
+  const searchDialog = document.querySelector<HTMLDialogElement>("#photo-search-dialog");
+  const searchOpenButton = document.querySelector<HTMLButtonElement>("#search-open");
+  const searchCloseButton = document.querySelector<HTMLButtonElement>("#photo-search-close");
+  const searchInput = document.querySelector<HTMLInputElement>("#photo-search");
+  const tagSelect = document.querySelector<HTMLSelectElement>("#photo-filter-tag");
+  const cameraSelect = document.querySelector<HTMLSelectElement>("#photo-filter-camera");
+  const lensSelect = document.querySelector<HTMLSelectElement>("#photo-filter-lens");
+  const dateFromInput = document.querySelector<HTMLInputElement>("#photo-date-from");
+  const dateToInput = document.querySelector<HTMLInputElement>("#photo-date-to");
+  const resetButton = document.querySelector<HTMLButtonElement>("#photo-filter-reset");
+  const resultCount = document.querySelector<HTMLElement>("#gallery-result-count");
+  const noResults = document.querySelector<HTMLElement>("#gallery-no-results");
+  const sortSelect = document.querySelector<HTMLSelectElement>("#gallery-sort");
+  const loadMoreSentinel = document.querySelector<HTMLElement>("#gallery-load-sentinel");
+  const loadBatchSize = Math.max(1, Math.floor(Number(galleryElement?.dataset.loadBatchSize)) || 30);
+  const supportsInfiniteScroll = Boolean(loadMoreSentinel && typeof IntersectionObserver !== "undefined");
+
+  const originalOrder = new Map(photoLinks.map((link, index) => [link, index] as const));
+  let sortedPhotoLinks = [...photoLinks];
+  let activePhotoLinks = [...photoLinks];
+  let displayedPhotoCount = loadBatchSize;
+
+  const normalizeSearch = (value: string) =>
+    value.normalize("NFKC").toLocaleLowerCase("ja").trim().replace(/\s+/g, " ");
+
+  const updateKeywordUrl = (value: string) => {
+    const url = new URL(window.location.href);
+    const keyword = value.trim();
+
+    if (keyword) {
+      url.searchParams.set("q", keyword);
+    } else {
+      url.searchParams.delete("q");
+    }
+
+    window.history.replaceState(
+      window.history.state,
+      "",
+      url.pathname + url.search + url.hash,
+    );
+  };
+
+  if (searchInput) {
+    const params = new URLSearchParams(window.location.search);
+    searchInput.value = (params.get("q") ?? "").trim();
+  }
+
+  const datePickers = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-date-picker]"),
+  );
+
+  const toDateValue = (date: Date) =>
+    String(date.getFullYear()) + "-" +
+    String(date.getMonth() + 1).padStart(2, "0") + "-" +
+    String(date.getDate()).padStart(2, "0");
+
+  const parseDateValue = (value: string) => {
+    const match = /^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/.exec(value.trim());
+    if (!match) return null;
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(year, month - 1, day);
+
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+      ? date
+      : null;
+  };
+
+  const formatDateLabel = (date: Date) =>
+    String(date.getFullYear()) + "/" +
+    String(date.getMonth() + 1).padStart(2, "0") + "/" +
+    String(date.getDate()).padStart(2, "0");
+
+  const closeDatePicker = (picker: HTMLElement) => {
+    const calendar = picker.querySelector<HTMLDivElement>(".gallery-calendar");
+    const trigger = picker.querySelector<HTMLButtonElement>(".gallery-calendar-toggle");
+    if (calendar) calendar.hidden = true;
+    trigger?.setAttribute("aria-expanded", "false");
+  };
+
+  const updateDateTriggerLabels = () => {
+    datePickers.forEach((picker) => {
+      const input = picker.querySelector<HTMLInputElement>('input[type="hidden"]');
+      const textInput = picker.querySelector<HTMLInputElement>(".gallery-date-text");
+      const selectedDate = input ? parseDateValue(input.value) : null;
+      if (textInput) textInput.value = selectedDate ? formatDateLabel(selectedDate) : "";
+      textInput?.removeAttribute("aria-invalid");
+    });
+  };
+
+  datePickers.forEach((picker) => {
+    const input = picker.querySelector<HTMLInputElement>('input[type="hidden"]');
+    const textInput = picker.querySelector<HTMLInputElement>(".gallery-date-text");
+    const trigger = picker.querySelector<HTMLButtonElement>(".gallery-calendar-toggle");
+    const calendar = picker.querySelector<HTMLDivElement>(".gallery-calendar");
+    const monthLabel = picker.querySelector<HTMLElement>(".gallery-calendar__month");
+    const daysContainer = picker.querySelector<HTMLElement>(".gallery-calendar__days");
+    const previousButton = picker.querySelector<HTMLButtonElement>("[data-calendar-prev]");
+    const nextButton = picker.querySelector<HTMLButtonElement>("[data-calendar-next]");
+    if (!input || !textInput || !trigger || !calendar || !monthLabel || !daysContainer) return;
+
+    const initialDate = parseDateValue(input.value) ?? new Date();
+    let visibleMonth = new Date(initialDate.getFullYear(), initialDate.getMonth(), 1);
+    const todayValue = toDateValue(new Date());
+
+    const renderCalendar = () => {
+      const year = visibleMonth.getFullYear();
+      const month = visibleMonth.getMonth();
+      const firstWeekday = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const selectedValue = input.value;
+
+      monthLabel.textContent = visibleMonth.toLocaleDateString("en-US", { year: "numeric", month: "long" });
+      daysContainer.replaceChildren();
+
+      for (let blank = 0; blank < firstWeekday; blank += 1) {
+        const spacer = document.createElement("span");
+        spacer.className = "gallery-calendar__empty";
+        spacer.setAttribute("aria-hidden", "true");
+        daysContainer.append(spacer);
+      }
+
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const date = new Date(year, month, day);
+        const value = toDateValue(date);
+        const weekday = date.getDay();
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "gallery-calendar__day";
+        button.textContent = String(day);
+        button.setAttribute("aria-label", date.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
+        button.setAttribute("aria-pressed", value === selectedValue ? "true" : "false");
+
+        if (weekday === 0) button.classList.add("is-sunday");
+        if (weekday === 6) button.classList.add("is-saturday");
+        if (value === selectedValue) button.classList.add("is-selected");
+        if (value === todayValue) button.classList.add("is-today");
+
+        button.addEventListener("click", () => {
+          input.value = value;
+          textInput.value = formatDateLabel(date);
+          textInput.removeAttribute("aria-invalid");
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          closeDatePicker(picker);
+          textInput.focus();
+        });
+
+        daysContainer.append(button);
+      }
+    };
+
+    const syncTextInput = (validate: boolean) => {
+      const previousValue = input.value;
+      const rawValue = textInput.value.trim();
+      const parsedDate = rawValue ? parseDateValue(rawValue) : null;
+
+      input.value = parsedDate ? toDateValue(parsedDate) : "";
+      if (parsedDate) {
+        textInput.value = formatDateLabel(parsedDate);
+        textInput.removeAttribute("aria-invalid");
+      } else if (!rawValue) {
+        textInput.removeAttribute("aria-invalid");
+      } else if (validate) {
+        textInput.setAttribute("aria-invalid", "true");
+      } else {
+        textInput.removeAttribute("aria-invalid");
+      }
+
+      if (previousValue !== input.value) {
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
+      if (!calendar.hidden && parsedDate) {
+        visibleMonth = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), 1);
+        renderCalendar();
+      }
+    };
+
+    textInput.addEventListener("input", () => syncTextInput(false));
+    textInput.addEventListener("change", () => syncTextInput(true));
+    textInput.addEventListener("blur", () => syncTextInput(true));
+
+    previousButton?.addEventListener("click", () => {
+      visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1);
+      renderCalendar();
+    });
+
+    nextButton?.addEventListener("click", () => {
+      visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1);
+      renderCalendar();
+    });
+
+    trigger.addEventListener("click", () => {
+      const isOpen = !calendar.hidden;
+      datePickers.forEach((otherPicker) => {
+        if (otherPicker !== picker) closeDatePicker(otherPicker);
+      });
+
+      if (isOpen) {
+        closeDatePicker(picker);
+        return;
+      }
+
+      const selectedDate = parseDateValue(input.value) ?? parseDateValue(textInput.value) ?? new Date();
+      visibleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      calendar.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+      renderCalendar();
+
+      const focusTarget =
+        daysContainer.querySelector<HTMLButtonElement>(".is-selected") ??
+        daysContainer.querySelector<HTMLButtonElement>(".is-today") ??
+        daysContainer.querySelector<HTMLButtonElement>(".gallery-calendar__day");
+      focusTarget?.focus();
+    });
+  });
+
+  updateDateTriggerLabels();
+  const updateLoadMoreSentinel = () => {
+    if (loadMoreSentinel) {
+      loadMoreSentinel.hidden = displayedPhotoCount >= activePhotoLinks.length;
+    }
+  };
+
+  const applyFilters = () => {
+    const queryTokens = normalizeSearch(searchInput?.value ?? "").split(" ").filter(Boolean);
+    const selectedTag = tagSelect?.value ?? "";
+    const selectedCamera = cameraSelect?.value ?? "";
+    const selectedLens = lensSelect?.value ?? "";
+    const dateFrom = dateFromInput?.value ?? "";
+    const dateTo = dateToInput?.value ?? "";
+
+    displayedPhotoCount = supportsInfiniteScroll ? loadBatchSize : photoLinks.length;
+    activePhotoLinks = [];
+
+    sortedPhotoLinks.forEach((link) => {
+      const searchableText = normalizeSearch(link.dataset.search ?? "");
+      const photoTags = (link.dataset.tags ?? "").split("|").filter(Boolean);
+      const photoDate = link.dataset.date ?? "";
+      const matchesQuery = queryTokens.every((token) => searchableText.includes(token));
+      const matchesTag = !selectedTag || photoTags.includes(selectedTag);
+      const matchesCamera = !selectedCamera || link.dataset.camera === selectedCamera;
+      const matchesLens = !selectedLens || link.dataset.lens === selectedLens;
+      const matchesStartDate = !dateFrom || (photoDate !== "" && photoDate >= dateFrom);
+      const matchesEndDate = !dateTo || (photoDate !== "" && photoDate <= dateTo);
+      const isMatch =
+        matchesQuery &&
+        matchesTag &&
+        matchesCamera &&
+        matchesLens &&
+        matchesStartDate &&
+        matchesEndDate;
+
+      link.hidden = true;
+      if (isMatch) activePhotoLinks.push(link);
+    });
+
+    activePhotoLinks.forEach((link, index) => {
+      link.hidden = index >= displayedPhotoCount;
+    });
+
+    if (resultCount) {
+      resultCount.textContent = activePhotoLinks.length + " / " + photoLinks.length + " photos";
+    }
+    if (noResults) noResults.hidden = activePhotoLinks.length > 0;
+    updateLoadMoreSentinel();
+  };
+
+  const loadNextBatch = () => {
+    const nextCount = Math.min(displayedPhotoCount + loadBatchSize, activePhotoLinks.length);
+    for (let index = displayedPhotoCount; index < nextCount; index += 1) {
+      activePhotoLinks[index].hidden = false;
+    }
+    displayedPhotoCount = nextCount;
+    updateLoadMoreSentinel();
+  };
+
+  const applySorting = () => {
+    const direction = sortSelect?.value === "date-asc" ? 1 : -1;
+
+    sortedPhotoLinks = [...photoLinks].sort((a, b) => {
+      const firstDate = a.dataset.takenAt ?? "";
+      const secondDate = b.dataset.takenAt ?? "";
+
+      if (firstDate && secondDate) {
+        const dateOrder = direction * firstDate.localeCompare(secondDate);
+        if (dateOrder !== 0) return dateOrder;
+      }
+
+      if (firstDate && !secondDate) return -1;
+      if (!firstDate && secondDate) return 1;
+
+      return (originalOrder.get(a) ?? 0) - (originalOrder.get(b) ?? 0);
+    });
+
+    if (galleryElement) galleryElement.append(...sortedPhotoLinks);
+    applyFilters();
+  };
+  const openSearchDialog = () => {
+    if (!searchDialog || searchDialog.open) return;
+    searchDialog.showModal();
+    requestAnimationFrame(() => searchInput?.focus());
+  };
+
+  searchOpenButton?.addEventListener("click", openSearchDialog);
+
+  const currentUrl = new URL(window.location.href);
+  if (currentUrl.searchParams.get("openSearch") === "1") {
+    currentUrl.searchParams.delete("openSearch");
+    window.history.replaceState(
+      window.history.state,
+      "",
+      currentUrl.pathname + currentUrl.search + currentUrl.hash,
+    );
+    openSearchDialog();
+  }
+
+  const closeSearchDialog = () => {
+    if (searchDialog?.open) searchDialog.close();
+  };
+
+  searchCloseButton?.addEventListener("click", closeSearchDialog);
+  searchDialog?.addEventListener("click", (event) => {
+    if (event.target === searchDialog) {
+      closeSearchDialog();
+      return;
+    }
+
+    if (!(event.target instanceof Element) || !event.target.closest(".gallery-date-picker")) {
+      datePickers.forEach(closeDatePicker);
+    }
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      updateKeywordUrl(searchInput.value);
+      applyFilters();
+    });
+  }
+  tagSelect?.addEventListener("change", applyFilters);
+  cameraSelect?.addEventListener("change", applyFilters);
+  lensSelect?.addEventListener("change", applyFilters);
+  dateFromInput?.addEventListener("change", applyFilters);
+  dateToInput?.addEventListener("change", applyFilters);
+
+  sortSelect?.addEventListener("change", applySorting);
+
+  resetButton?.addEventListener("click", () => {
+    if (searchInput) searchInput.value = "";
+    updateKeywordUrl("");
+    if (tagSelect) tagSelect.value = "";
+    if (cameraSelect) cameraSelect.value = "";
+    if (lensSelect) lensSelect.value = "";
+    if (dateFromInput) dateFromInput.value = "";
+    if (dateToInput) dateToInput.value = "";
+    datePickers.forEach(closeDatePicker);
+    updateDateTriggerLabels();
+    if (sortSelect) sortSelect.value = "date-desc";
+    applySorting();
+  });
+
+  applySorting();
+
+  if (supportsInfiniteScroll && loadMoreSentinel) {
+    const loadObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadNextBatch();
+    }, { rootMargin: "600px 0px" });
+    loadObserver.observe(loadMoreSentinel);
+  } else {
+    // Older browsers without IntersectionObserver still show the complete gallery.
+    activePhotoLinks.forEach((link) => {
+      link.hidden = false;
+    });
+    displayedPhotoCount = activePhotoLinks.length;
+    updateLoadMoreSentinel();
+  }
+
+  if (galleryElement && photoLinks.length > 0) {
+    let captionHeight = 0;
+
+    const lightbox = new PhotoSwipeLightbox({
+      pswpModule: () => import("photoswipe"),
+      mainClass: "pswp--choco-gallery",
+      showHideAnimationType: "fade",
+      bgOpacity: 0.88,
+      paddingFn: (viewportSize) => {
+        const isCompact = viewportSize.y < 560;
+        const captionBottom = isCompact ? 82 : 104;
+        const captionGap = 16;
+        const minimumBottom = isCompact ? 188 : 220;
+
+        return {
+          top: 36,
+          bottom: Math.max(minimumBottom, captionHeight + captionBottom + captionGap),
+          left: viewportSize.x < 640 ? 12 : 24,
+          right: viewportSize.x < 640 ? 12 : 24,
+        };
+      },
+    });
+
+    lightbox.addFilter("thumbEl", (thumbEl, _data, index) => {
+      const matchingThumbnail = activePhotoLinks[index]?.querySelector("img");
+      return matchingThumbnail ?? thumbEl ?? document.createElement("img");
+    });
+
+    lightbox.on("uiRegister", () => {
+      const pswp = lightbox.pswp;
+      const ui = pswp?.ui;
+      if (!pswp || !ui) return;
+
+      ui.registerElement({
+        name: "gallery-caption",
+        className: "pswp__gallery-caption",
+        appendTo: "root",
+        onInit: (element, instance) => {
+          const main = document.createElement("span");
+          main.className = "pswp__gallery-caption-main";
+          const tagsElement = document.createElement("div");
+          tagsElement.className = "pswp__gallery-caption-tags";
+          tagsElement.setAttribute("role", "group");
+          tagsElement.setAttribute("aria-label", "タグ");
+          const exifElement = document.createElement("div");
+          exifElement.className = "pswp__gallery-caption-exif";
+          element.append(main, tagsElement, exifElement);
+
+          const iconParts = {
+            calendar: [
+              { tag: "path", attrs: { d: "M8 2v4" } },
+              { tag: "path", attrs: { d: "M16 2v4" } },
+              { tag: "rect", attrs: { x: "3", y: "4", width: "18", height: "18", rx: "2" } },
+              { tag: "path", attrs: { d: "M3 10h18" } },
+              { tag: "path", attrs: { d: "M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" } },
+            ],
+            camera: [
+              { tag: "path", attrs: { d: "M14 4h-4l-2 3H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" } },
+              { tag: "circle", attrs: { cx: "12", cy: "13", r: "3" } },
+            ],
+            aperture: [
+              { tag: "circle", attrs: { cx: "12", cy: "12", r: "10" } },
+              { tag: "path", attrs: { d: "m14.31 8 5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16l-5.74-9.94M14.31 16H2.83M16.62 12l-5.74 9.94" } },
+            ],
+            timer: [
+              { tag: "circle", attrs: { cx: "12", cy: "14", r: "8" } },
+              { tag: "path", attrs: { d: "M10 2h4M12 10v4l2.5 1.5" } },
+            ],
+            iso: [
+              { tag: "circle", attrs: { cx: "12", cy: "12", r: "4" } },
+              { tag: "path", attrs: { d: "M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M6.35 17.65l-1.42 1.42M19.07 4.93l-1.42 1.42" } },
+            ],
+            tag: [
+              { tag: "path", attrs: { d: "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.828 8.828a2 2 0 0 0 2.828 0l6.172-6.172a2 2 0 0 0 0-2.828z" } },
+              { tag: "circle", attrs: { cx: "7", cy: "7", r: "1" } },
+            ],
+          };
+
+          const createIcon = (name: keyof typeof iconParts) => {
+            const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            svg.setAttribute("viewBox", "0 0 24 24");
+            svg.setAttribute("width", "16");
+            svg.setAttribute("height", "16");
+            svg.setAttribute("fill", "none");
+            svg.setAttribute("stroke", "currentColor");
+            svg.setAttribute("stroke-width", "1.8");
+            svg.setAttribute("stroke-linecap", "round");
+            svg.setAttribute("stroke-linejoin", "round");
+            svg.setAttribute("aria-hidden", "true");
+
+            for (const part of iconParts[name]) {
+              const child = document.createElementNS("http://www.w3.org/2000/svg", part.tag);
+              for (const [attribute, value] of Object.entries(part.attrs)) {
+                child.setAttribute(attribute, value);
+              }
+              svg.append(child);
+            }
+            return svg;
+          };
+
+          const tagsIcon = createIcon("tag");
+          tagsIcon.classList.add("pswp__gallery-caption-tags-icon");
+          const tagsValue = document.createElement("span");
+          tagsValue.className = "pswp__gallery-caption-tags-value";
+          tagsElement.append(tagsIcon, tagsValue);
+
+          const createInfoItem = (
+            className: string,
+            ariaLabel: string,
+            iconName: keyof typeof iconParts,
+            value: string,
+          ) => {
+            const item = document.createElement("div");
+            item.className = className;
+            item.setAttribute("role", "group");
+            item.setAttribute("aria-label", ariaLabel);
+            item.append(createIcon(iconName));
+
+            const text = document.createElement("span");
+            text.className = "pswp__gallery-caption-value";
+            text.textContent = value;
+            item.append(text);
+            return item;
+          };
+
+          const updateCaption = () => {
+            const currentLink = activePhotoLinks[instance.currIndex];
+            if (!currentLink) { element.hidden = true; return; }
+
+            const showAlt = galleryElement?.dataset.captionShowAlt === "true";
+            const showTitle = galleryElement?.dataset.captionShowTitle === "true";
+            const showDescription = galleryElement?.dataset.captionShowDescription === "true";
+            const showTags = galleryElement?.dataset.captionShowTags === "true";
+            const showExif = galleryElement?.dataset.captionShowExif === "true";
+
+            const alt = showAlt ? currentLink.querySelector("img")?.alt.trim() || "" : "";
+            const title = showTitle ? currentLink.dataset.title?.trim() || "" : "";
+            const description = showDescription ? currentLink.dataset.description?.trim() || "" : "";
+            const tags = showTags ? (currentLink.dataset.tags || "").split("|").filter(Boolean) : [];
+
+            main.textContent = [title, description, alt].filter(Boolean).join(" · ");
+            main.hidden = !main.textContent;
+
+            tagsValue.textContent = tags.join(" · ");
+            tagsElement.hidden = tags.length === 0;
+
+            exifElement.replaceChildren();
+            if (showExif) {
+              const takenAt = currentLink.dataset.takenAt?.trim() || "";
+              if (takenAt) {
+                const date = new Date(takenAt);
+                if (!Number.isNaN(date.getTime())) {
+                  const dateLabel = date.toLocaleString("ja-JP", {
+                    year: "numeric", month: "2-digit", day: "2-digit",
+                    hour: "2-digit", minute: "2-digit",
+                  });
+                  exifElement.append(
+                    createInfoItem("pswp__gallery-caption-row", "撮影日時", "calendar", dateLabel),
+                  );
+                }
+              }
+
+              const camera = currentLink.dataset.camera?.trim() || "";
+              const lens = currentLink.dataset.lens?.trim() || "";
+              if (camera || lens) {
+                const equipment = camera && lens ? camera + " / " + lens : camera || lens;
+                exifElement.append(
+                  createInfoItem("pswp__gallery-caption-row", "カメラ・レンズ", "camera", equipment),
+                );
+              }
+
+              const aperture = currentLink.dataset.aperture?.trim() || "";
+              const shutterSpeed = currentLink.dataset.shutterSpeed?.trim() || "";
+              const iso = currentLink.dataset.iso?.trim() || "";
+              const settings = document.createElement("div");
+              settings.className = "pswp__gallery-caption-settings";
+              settings.setAttribute("role", "group");
+              settings.setAttribute("aria-label", "撮影設定");
+
+              if (aperture) {
+                settings.append(
+                  createInfoItem("pswp__gallery-caption-setting", "絞り値 " + aperture, "aperture", aperture),
+                );
+              }
+              if (shutterSpeed) {
+                settings.append(
+                  createInfoItem("pswp__gallery-caption-setting", "シャッター速度 " + shutterSpeed, "timer", shutterSpeed),
+                );
+              }
+              if (iso) {
+                settings.append(
+                  createInfoItem("pswp__gallery-caption-setting", "ISO感度 " + iso, "iso", "ISO " + iso),
+                );
+              }
+
+              if (settings.childElementCount > 0) exifElement.append(settings);
+            }
+
+            exifElement.hidden = exifElement.childElementCount === 0;
+            element.hidden = main.hidden && tagsElement.hidden && exifElement.hidden;
+
+            const nextCaptionHeight = element.hidden
+              ? 0
+              : Math.ceil(element.getBoundingClientRect().height);
+            if (nextCaptionHeight !== captionHeight) {
+              captionHeight = nextCaptionHeight;
+              instance.updateSize(true);
+            }
+          };
+
+          instance.on("change", updateCaption);
+          instance.on("initialLayout", updateCaption);
+          updateCaption();
+        },
+      });
+
+      ui.registerElement({
+        name: "gallery-thumbnails",
+        className: "pswp__gallery-thumbnails",
+        appendTo: "root",
+        onInit: (element, instance) => {
+          const buttons: HTMLButtonElement[] = [];
+
+          activePhotoLinks.forEach((link, index) => {
+            const image = link.querySelector<HTMLImageElement>("img");
+            if (!image) return;
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "pswp__gallery-thumbnail";
+            button.setAttribute("aria-label", link.getAttribute("aria-label") || `写真 ${index + 1}`);
+            button.setAttribute("aria-current", "false");
+            button.style.setProperty("--thumbnail-ratio", link.dataset.ratio || "0.667");
+
+            const thumbnail = document.createElement("img");
+            thumbnail.src = image.currentSrc || image.src;
+            thumbnail.alt = "";
+            thumbnail.loading = "lazy";
+            thumbnail.decoding = "async";
+            button.append(thumbnail);
+            button.addEventListener("click", () => instance.goTo(index));
+            element.append(button);
+            buttons.push(button);
+          });
+
+          const updateActiveThumbnail = () => {
+            buttons.forEach((button, index) => {
+              const isActive = index === instance.currIndex;
+              button.classList.toggle("is-active", isActive);
+              button.setAttribute("aria-current", isActive ? "true" : "false");
+            });
+            buttons[instance.currIndex]?.scrollIntoView({
+              behavior: "smooth",
+              block: "nearest",
+              inline: "center",
+            });
+          };
+
+          instance.on("change", updateActiveThumbnail);
+          updateActiveThumbnail();
+        },
+      });
+    });
+
+    // Lightbox uses the dark appearance regardless of the site's selected theme.
+    const applyLightboxTheme = () => {
+      const root = document.querySelector<HTMLElement>(".pswp--choco-gallery");
+      if (!root) return;
+
+      const theme = {
+        "--pswp-bg": "#151515",
+        "--pswp-icon-color": "#f5f5f5",
+        "--pswp-icon-color-secondary": "#151515",
+        "--pswp-icon-stroke-color": "#151515",
+        "--pswp-control-bg": "#292929",
+        "--pswp-caption-fg": "#ffffff",
+        "--pswp-caption-muted": "#d6d6d6",
+        "--pswp-thumbnail-border": "#ffffff",
+      };
+
+      for (const [name, value] of Object.entries(theme)) {
+        root.style.setProperty(name, value);
+      }
+
+      const background = root.querySelector<HTMLElement>(".pswp__bg");
+      if (background) background.style.backgroundColor = "#151515";
+    };
+
+    lightbox.on("afterInit", applyLightboxTheme);
+    lightbox.on("openingAnimationStart", applyLightboxTheme);
+
+    applyLightboxTheme();
+    lightbox.init();
+
+    photoLinks.forEach((link) => {
+      link.addEventListener("click", (event) => {
+        const mouseEvent = event as MouseEvent;
+        if (
+          mouseEvent.button !== 0 ||
+          mouseEvent.metaKey ||
+          mouseEvent.ctrlKey ||
+          mouseEvent.shiftKey ||
+          mouseEvent.altKey
+        ) return;
+
+        event.preventDefault();
+        const visibleLinks = activePhotoLinks;
+        const index = visibleLinks.indexOf(link);
+        if (index < 0) return;
+
+        activePhotoLinks = visibleLinks;
+        const dataSource = visibleLinks.map((photoLink) => {
+          const image = photoLink.querySelector<HTMLImageElement>("img");
+          return {
+            src: photoLink.href,
+            width: Number(photoLink.dataset.pswpWidth),
+            height: Number(photoLink.dataset.pswpHeight),
+            alt: image?.alt || "",
+            msrc: image?.currentSrc || image?.src || "",
+          };
+        });
+
+        lightbox.loadAndOpen(index, dataSource, {
+          x: mouseEvent.clientX,
+          y: mouseEvent.clientY,
+        });
+      });
+    });
+  }
+</script>

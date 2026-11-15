@@ -1,0 +1,9 @@
+dist/
+.astro/
+node_modules/
+src/data/photos.generated.json
+npm-debug.log*
+.DS_Store
+.env
+.env.*
+!.env.example
