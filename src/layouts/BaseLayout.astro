@@ -2,6 +2,7 @@
 import "@fontsource/kosugi-maru/400.css";
 import "@fontsource-variable/montserrat";
 import { settings } from "~/config/settings";
+import * as Lucide from "@lucide/astro";
 import "~/styles/global.css";
 interface Props { title?: string; description?: string; photoCount?: number }
 const { title, description = settings.site.description, photoCount } = Astro.props;
@@ -24,6 +25,11 @@ const faviconMimeTypes: Record<string, string> = {
   avif: "image/avif",
 };
 const faviconType = faviconExtension ? faviconMimeTypes[faviconExtension] : undefined;
+const aboutIconName = settings.about.icon
+  .split("-")
+  .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+  .join("");
+const AboutIcon = Lucide[aboutIconName as keyof typeof Lucide] ?? Lucide.BookUser;
 ---
 <!doctype html>
 <html lang={settings.site.lang}>
@@ -46,7 +52,7 @@ const faviconType = faviconExtension ? faviconMimeTypes[faviconExtension] : unde
           item === "about" ? (
             settings.about.enabled && (
               <a class="about-link" href="/about/" aria-label={settings.about.menuLabel} title={settings.about.menuLabel}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2.7-1.7-5.7-2.3-9-1.5v14c3.3-.8 6.3-.2 9 1.5 2.7-1.7 5.7-2.3 9-1.5v-14c-3.3-.8-6.3-.2-9 1.5Z" /><path d="M12 7v14" /><circle cx="16.5" cy="10.5" r="1.7" /><path d="M13.8 16.5c.5-1.7 1.4-2.5 2.7-2.5s2.2.8 2.7 2.5" /></svg>
+                <AboutIcon size={19} stroke-width={1.8} aria-hidden="true" />
               </a>
             )
           ) : item === "rss" ? (
