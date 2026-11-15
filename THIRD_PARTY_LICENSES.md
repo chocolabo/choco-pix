@@ -26,7 +26,7 @@ Attribution:
 - Kosugi Maru: Copyright 2010 The Kosugi Maru Project Authors
 - Montserrat: Copyright 2024 The Montserrat.Git Project Authors
 
-This list is not a substitute for reviewing transitive dependencies.
+The direct-dependency table above is supplemented by the lockfile-wide audit below.
 
 ## npm dependency license audit
 
