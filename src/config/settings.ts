@@ -24,6 +24,8 @@ export const settings = {
     enabled: true,
     // ヘッダーメニューに表示する名称
     menuLabel: "About",
+    // ヘッダーに表示するLucideアイコン名（例: book-user・info・user-round・camera）
+    icon: "book-user",
     // ページ上部の小見出し
     eyebrow: "ABOUT",
     // ページタイトル
