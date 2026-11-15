@@ -24,7 +24,7 @@ function toExifDateTime(value) {
 
   if (typeof value === "string") {
     const normalized = value.trim().replaceAll("-", ":").replaceAll("/", ":");
-    const match = /^(\\d{4}:\\d{2}:\\d{2}\\s+\\d{2}:\\d{2}:\\d{2})/.exec(normalized);
+    const match = /^(\d{4}:\d{2}:\d{2}\s+\d{2}:\d{2}:\d{2})/.exec(normalized);
     if (match) return match[1];
     const parsed = new Date(value);
     if (!Number.isNaN(parsed.getTime())) return toExifDateTime(parsed);
@@ -36,7 +36,7 @@ function toExifDateTime(value) {
 function toExifRational(value) {
   value = firstValue(value);
   if (value === null || value === undefined || value === "") return null;
-  if (typeof value === "string" && /^\\d+\\s*\\/\\s*\\d+$/.test(value)) {
+  if (typeof value === "string" && /^\d+\s*\/\s*\d+$/.test(value)) {
     return value.replaceAll(" ", "");
   }
 
@@ -112,6 +112,11 @@ async function main() {
   if (jpegFiles.length === 0) {
     console.log("No JPEG sample photos found. Nothing to convert.");
     return;
+  }
+
+  let sourceBytes = 0;
+  for (const fileName of jpegFiles) {
+    sourceBytes += (await fs.stat(path.join(SAMPLE_DIRECTORY, fileName))).size;
   }
 
   let metadata;
@@ -196,29 +201,26 @@ async function main() {
   }
 
   const tempMetadataPath = METADATA_PATH + ".tmp";
-  await fs.writeFile(tempMetadataPath, JSON.stringify(nextMetadata, null, 2) + "\\n", "utf8");
+  await fs.writeFile(tempMetadataPath, JSON.stringify(nextMetadata, null, 2) + "\n", "utf8");
   await fs.rename(tempMetadataPath, METADATA_PATH);
 
   for (const plan of plans) {
     await fs.rm(plan.sourcePath, { force: true });
   }
 
-  let sourceBytes = 0;
   let webpBytes = 0;
   for (const plan of plans) {
-    const outputPath = plan.targetPath;
-    const stat = await fs.stat(outputPath);
+    const stat = await fs.stat(plan.targetPath);
     webpBytes += stat.size;
-    if (plan.convert) {
-      const sourceStat = await fs.stat(outputPath);
-      sourceBytes += sourceStat.size;
-    }
   }
 
+  const reduction = sourceBytes > 0
+    ? ((sourceBytes - webpBytes) / sourceBytes) * 100
+    : 0;
   console.log(`Converted ${plans.filter((plan) => plan.convert).length} JPEG sample photo(s) to WebP.`);
   console.log(`Updated metadata: ${path.relative(ROOT, METADATA_PATH)}`);
   console.log("GPS EXIF fields are not copied; camera, lens, date and exposure fields are retained when present.");
-  console.log(`WebP output total: ${(webpBytes / 1024 / 1024).toFixed(1)} MiB.`);
+  console.log(`Source: ${(sourceBytes / 1024 / 1024).toFixed(1)} MiB → WebP: ${(webpBytes / 1024 / 1024).toFixed(1)} MiB (${reduction.toFixed(1)}% smaller).`);
 }
 
 main().catch((error) => {
