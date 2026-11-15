@@ -5,7 +5,8 @@ import { settings } from "~/config/settings";
 const about = settings.about;
 const profile = about.profile;
 const equipment = about.equipment;
-const hasProfile = Boolean(profile.name || profile.role || profile.image || profile.description);\nconst hasEquipment = equipment.cameras.length > 0 || equipment.lenses.length > 0;
+const hasProfile = Boolean(profile.name || profile.role || profile.image || profile.description);
+const hasEquipment = equipment.cameras.length > 0 || equipment.lenses.length > 0;
 ---
 
 <BaseLayout title={about.title} description={about.description}>
