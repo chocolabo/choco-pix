@@ -202,15 +202,26 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
 .about-link {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 8px;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   color: var(--color-text);
-  font-size: .88rem;
-  font-weight: 600;
   text-decoration: none;
-  transition: color .2s ease;
+  transition: background-color .2s ease, color .2s ease;
 }
-.about-link:hover { color: var(--color-muted); }
+.about-link:hover { background: var(--color-bg); }
+.about-link svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .about-link:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 3px;
@@ -673,7 +684,7 @@ html[data-theme="dark"] .pswp--choco-gallery .pswp__gallery-caption-secondary {
   .header-actions {
     gap: 4px;
   }
-  .about-link { min-height: 34px; padding: 0 5px; font-size: .8rem; }
+  .about-link { flex-basis: 34px; width: 34px; height: 34px; }
   .rss-link,
   .search-open,
   .theme-toggle {
