@@ -1,5 +1,6 @@
 ---
 import "photoswipe/style.css";
+import { CalendarDays } from "@lucide/astro";
 import { settings } from "~/config/settings";
 
 interface Photo {
@@ -102,10 +103,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               aria-expanded="false"
               aria-controls="photo-date-from-calendar"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3.5" y="5" width="17" height="16" rx="2" />
-                <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" />
-              </svg>
+              <CalendarDays size={19} aria-hidden="true" />
             </button>
             <input id="photo-date-from" type="hidden" />
           </div>
@@ -144,10 +142,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               aria-expanded="false"
               aria-controls="photo-date-to-calendar"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3.5" y="5" width="17" height="16" rx="2" />
-                <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" />
-              </svg>
+              <CalendarDays size={19} aria-hidden="true" />
             </button>
             <input id="photo-date-to" type="hidden" />
           </div>
