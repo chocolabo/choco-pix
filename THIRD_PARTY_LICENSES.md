@@ -5,6 +5,7 @@ This is an initial inventory of direct dependencies. Review the installed depend
 | Package | License | Purpose |
 | --- | --- | --- |
 | Astro | MIT | Framework |
+| @lucide/astro | ISC | Lucide icons |
 | @astrojs/check | MIT | Diagnostics |
 | @astrojs/sitemap | MIT | Sitemap generation |
 | exifr | MIT | EXIF metadata extraction |
