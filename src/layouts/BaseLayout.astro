@@ -2,7 +2,7 @@
 import "@fontsource/kosugi-maru/400.css";
 import "@fontsource-variable/montserrat";
 import { settings } from "~/config/settings";
-import * as Lucide from "@lucide/astro";
+import { icons } from "@lucide/astro";
 import "~/styles/global.css";
 interface Props { title?: string; description?: string; photoCount?: number }
 const { title, description = settings.site.description, photoCount } = Astro.props;
@@ -31,7 +31,7 @@ const getLucideIcon = (name: string) => {
     .split("-")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join("");
-  return Lucide[componentName as keyof typeof Lucide] ?? Lucide.CircleHelp;
+  return icons[componentName as keyof typeof icons] ?? icons.CircleQuestionMark;
 };
 const AboutIcon = getLucideIcon(settings.header.icons.about);
 const RssIcon = getLucideIcon(settings.header.icons.rss);
