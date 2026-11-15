@@ -46,14 +46,6 @@ npm run photos:generate
 
 `src/data/photos.generated.json` は自動生成ファイルのため、直接編集しないでください。
 
-同梱サンプル写真をJPEGからWebPに置き換える場合は、次のコマンドを実行します。サンプルフォルダ内のJPEGをWebPに変換し、`photos.meta.json`のファイル名も更新します。カメラ・レンズ・撮影日時・撮影設定に必要なEXIF情報は引き継ぎ、GPS情報はコピーしません。
-
-~~~bash
-npm run photos:convert-samples
-~~~
-
-このコマンドは `src/images/samples/` のサンプル写真だけを対象にします。
-
 ## 設定
 
 サイトやギャラリーの設定は `src/config/settings.ts` で変更します。Aboutページでは、サイト紹介（`about.site`）・プロフィール（`about.profile`）・使用機材（`about.equipment`）を個別に表示・非表示にでき、見出しや本文、プロフィール画像、カメラ・レンズの一覧も設定できます。カメラとレンズはチップラベルで表示されます。プロフィール画像は `public/` に置き、`image` にパスを指定してください。ヘッダーの各アイコンは `header.icons` でLucideのアイコン名を指定できます。About・RSS・検索・ライトモード・ダークモードのアイコンをそれぞれ変更できます。ヘッダーメニューの表示項目と順番は `header.menu` で変更できます。各項目の説明は設定ファイル内のコメントを参照してください。初期テーマは `theme.default` で `system`・`light`・`dark` から指定できます。ブラウザに保存済みのテーマ選択がある場合は、保存済みの選択が優先されます。
