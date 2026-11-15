@@ -56,7 +56,7 @@ npm run photos:convert-samples
 
 ## 設定
 
-サイトやギャラリーの設定は `src/config/settings.ts` で変更します。Aboutページでは、サイト紹介（`about.site`）・プロフィール（`about.profile`）・使用機材（`about.equipment`）を個別に表示・非表示にでき、見出しや本文、プロフィール画像、カメラ・レンズの一覧も設定できます。カメラとレンズはチップラベルで表示されます。プロフィール画像は `public/` に置き、`image` にパスを指定してください。ヘッダーの各アイコンは `header.icons` でLucideのアイコン名を指定できます。About・RSS・検索・ライトモード・ダークモードのアイコンをそれぞれ変更できます。ヘッダーメニューの表示項目と順番は `header.menu` で変更できます。各項目の説明は設定ファイル内のコメントを参照してください。
+サイトやギャラリーの設定は `src/config/settings.ts` で変更します。Aboutページでは、サイト紹介（`about.site`）・プロフィール（`about.profile`）・使用機材（`about.equipment`）を個別に表示・非表示にでき、見出しや本文、プロフィール画像、カメラ・レンズの一覧も設定できます。カメラとレンズはチップラベルで表示されます。プロフィール画像は `public/` に置き、`image` にパスを指定してください。ヘッダーの各アイコンは `header.icons` でLucideのアイコン名を指定できます。About・RSS・検索・ライトモード・ダークモードのアイコンをそれぞれ変更できます。ヘッダーメニューの表示項目と順番は `header.menu` で変更できます。各項目の説明は設定ファイル内のコメントを参照してください。初期テーマは `theme.default` で `system`・`light`・`dark` から指定できます。ブラウザに保存済みのテーマ選択がある場合は、保存済みの選択が優先されます。
 
 ファビコンは画像を `public/` に置き、`site.favicon` にパスを指定します。SVG・PNG・ICO・JPG / JPEG・GIF・WebP・AVIFに対応しています。
 
