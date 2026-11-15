@@ -13,8 +13,7 @@
     "check": "astro check",
     "precheck": "npm run photos:generate",
     "photos:generate": "node scripts/generate-photo-data.mjs",
-    "prestart": "npm run photos:generate",
-    "photos:convert-samples": "node scripts/convert-sample-photos-to-webp.mjs"
+    "prestart": "npm run photos:generate"
   },
   "dependencies": {
     "@lucide/astro": "^1.73.0",
