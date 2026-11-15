@@ -40,30 +40,20 @@ main{min-height:calc(100vh - 120px)}.page-heading{max-width:900px;margin:0 auto;
 .empty-gallery{margin:0 var(--page-gutter) 48px;padding:48px 16px;border:1px dashed var(--color-border);color:var(--color-muted);text-align:center}
 .site-footer{padding:28px var(--page-gutter);color:var(--color-muted);text-align:center}
 @media(max-width:640px){.photo-gallery{--gallery-row-height:170px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
-/* PhotoSwipe: theme-aware gallery presentation */
+/* PhotoSwipe: always use a dark presentation in the lightbox */
 .pswp--choco-gallery {
-  --pswp-bg: #fff;
-  --pswp-icon-color: #262626;
-  --pswp-icon-color-secondary: #fff;
-  --pswp-icon-stroke-color: #fff;
-  --pswp-icon-stroke-width: 2px;
-  --pswp-control-bg: #fff;
-  --pswp-caption-fg: #fff;
-  --pswp-caption-muted: #d6d6d6;
-  --pswp-thumbnail-border: #171717;
-}
-html[data-theme="dark"] .pswp--choco-gallery {
   --pswp-bg: #151515;
   --pswp-icon-color: #f5f5f5;
   --pswp-icon-color-secondary: #151515;
   --pswp-icon-stroke-color: #151515;
+  --pswp-icon-stroke-width: 2px;
   --pswp-control-bg: #292929;
   --pswp-caption-fg: #fff;
   --pswp-caption-muted: #d6d6d6;
   --pswp-thumbnail-border: #fff;
 }
 .pswp--choco-gallery .pswp__bg {
-  background: var(--pswp-bg, #fff) !important;
+  background: #151515 !important;
 }
 
 /* Use PhotoSwipe default SVG icons without circular button backgrounds. */

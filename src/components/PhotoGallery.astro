@@ -600,17 +600,26 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   }
 
   if (galleryElement && photoLinks.length > 0) {
+    let captionHeight = 0;
+
     const lightbox = new PhotoSwipeLightbox({
       pswpModule: () => import("photoswipe"),
       mainClass: "pswp--choco-gallery",
       showHideAnimationType: "fade",
       bgOpacity: 0.88,
-      paddingFn: (viewportSize) => ({
-        top: 36,
-        bottom: viewportSize.y < 560 ? 158 : viewportSize.x < 640 ? 168 : 190,
-        left: viewportSize.x < 640 ? 12 : 24,
-        right: viewportSize.x < 640 ? 12 : 24,
-      }),
+      paddingFn: (viewportSize) => {
+        const isCompact = viewportSize.y < 560;
+        const captionBottom = isCompact ? 82 : 104;
+        const captionGap = 16;
+        const minimumBottom = isCompact ? 188 : 220;
+
+        return {
+          top: 36,
+          bottom: Math.max(minimumBottom, captionHeight + captionBottom + captionGap),
+          left: viewportSize.x < 640 ? 12 : 24,
+          right: viewportSize.x < 640 ? 12 : 24,
+        };
+      },
     });
 
     lightbox.addFilter("thumbEl", (thumbEl, _data, index) => {
@@ -778,6 +787,14 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
 
             exifElement.hidden = exifElement.childElementCount === 0;
             element.hidden = main.hidden && tagsElement.hidden && exifElement.hidden;
+
+            const nextCaptionHeight = element.hidden
+              ? 0
+              : Math.ceil(element.getBoundingClientRect().height);
+            if (nextCaptionHeight !== captionHeight) {
+              captionHeight = nextCaptionHeight;
+              instance.updateSize(true);
+            }
           };
 
           instance.on("change", updateCaption);
@@ -834,49 +851,32 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       });
     });
 
+    // Lightbox uses the dark appearance regardless of the site's selected theme.
     const applyLightboxTheme = () => {
       const root = document.querySelector<HTMLElement>(".pswp--choco-gallery");
       if (!root) return;
 
-      const isDark = document.documentElement.dataset.theme === "dark";
-      const theme = isDark
-        ? {
-            "--pswp-bg": "#151515",
-            "--pswp-icon-color": "#f5f5f5",
-            "--pswp-icon-color-secondary": "#151515",
-            "--pswp-icon-stroke-color": "#151515",
-            "--pswp-control-bg": "#292929",
-            "--pswp-caption-fg": "#ffffff",
-            "--pswp-caption-muted": "#d6d6d6",
-            "--pswp-thumbnail-border": "#ffffff",
-          }
-        : {
-            "--pswp-bg": "#ffffff",
-            "--pswp-icon-color": "#262626",
-            "--pswp-icon-color-secondary": "#ffffff",
-            "--pswp-icon-stroke-color": "#ffffff",
-            "--pswp-control-bg": "#ffffff",
-            "--pswp-caption-fg": "#ffffff",
-            "--pswp-caption-muted": "#d6d6d6",
-            "--pswp-thumbnail-border": "#171717",
-          };
+      const theme = {
+        "--pswp-bg": "#151515",
+        "--pswp-icon-color": "#f5f5f5",
+        "--pswp-icon-color-secondary": "#151515",
+        "--pswp-icon-stroke-color": "#151515",
+        "--pswp-control-bg": "#292929",
+        "--pswp-caption-fg": "#ffffff",
+        "--pswp-caption-muted": "#d6d6d6",
+        "--pswp-thumbnail-border": "#ffffff",
+      };
 
       for (const [name, value] of Object.entries(theme)) {
         root.style.setProperty(name, value);
       }
 
       const background = root.querySelector<HTMLElement>(".pswp__bg");
-      if (background) background.style.backgroundColor = isDark ? "#151515" : "#ffffff";
+      if (background) background.style.backgroundColor = "#151515";
     };
 
     lightbox.on("afterInit", applyLightboxTheme);
     lightbox.on("openingAnimationStart", applyLightboxTheme);
-
-    const themeObserver = new MutationObserver(applyLightboxTheme);
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
 
     applyLightboxTheme();
     lightbox.init();
