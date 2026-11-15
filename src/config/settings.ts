@@ -1,16 +1,26 @@
 export const settings = {
   site: {
+    // サイト名
     name: "Choco Photo Gallery",
+    // サイトの説明文
     description: "写真を楽しむフォトギャラリー。",
+    // 公開サイトのURL（astro.config.mjsのsiteと同じURLを指定）
     url: "https://example.com",
+    // public/内のファビコン画像。SVG・PNG・ICO・JPG・GIF・WebP・AVIFに対応。空文字列で非表示
     favicon: "/favicon.svg",
+    // ページの言語
     lang: "ja",
+    // OGPなどで使用するロケール
     locale: "ja_JP",
+    // ページタイトルのサイト名とページ名の区切り文字
     titleSeparator: "|",
+    // RSSフィードを有効にするか
     rssEnabled: true,
+    // RSSに掲載する撮影日の数（1日につき1枚）
     rssLimit: 5,
   },
   home: {
+    // トップページの各見出し要素を表示するか
     heading: {
       showEyebrow: true,
       showTitle: true,
@@ -18,21 +28,29 @@ export const settings = {
     },
   },
   header: {
-    // Order the available header actions here, or remove items to hide them.
+    // ヘッダー項目の表示順。rss・search・themeを指定し、不要な項目は削除
     menu: ["rss", "search", "theme"] as const,
   },
   gallery: {
+    // 写真一覧の行の高さ（px）
     rowHeight: 240,
+    // 写真間の余白（px）
     gap: 8,
+    // 優先して読み込む画像の枚数
     eagerCount: 12,
-    // Number of photos rendered initially and appended with each infinite-scroll batch.
+    // 初回表示枚数と無限スクロールで一度に追加する枚数
     loadBatchSize: 30,
+    // 一覧用画像の最大幅（px）
     thumbnailMaxWidth: 900,
+    // 拡大表示用画像の最大幅（px）
     lightboxMaxWidth: 2400,
+    // 一覧用WebP画像の品質（1〜100）
     thumbnailQuality: 80,
+    // 拡大表示用WebP画像の品質（1〜100）
     lightboxQuality: 90,
   },
   theme: {
+    // 初期テーマ（system・light・dark）
     default: "system" as "system" | "light" | "dark",
   },
 } as const;
