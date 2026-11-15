@@ -48,7 +48,7 @@ npm run photos:generate
 
 ## 設定
 
-サイトやギャラリーの設定は `src/config/settings.ts` で変更します。各項目の説明は設定ファイル内のコメントを参照してください。
+サイトやギャラリーの設定は `src/config/settings.ts` で変更します。Aboutページの表示・メニュー名・ページ内の文章も `about` で設定できます。ヘッダーメニューの表示項目と順番は `header.menu` で変更できます。各項目の説明は設定ファイル内のコメントを参照してください。
 
 ファビコンは画像を `public/` に置き、`site.favicon` にパスを指定します。SVG・PNG・ICO・JPG / JPEG・GIF・WebP・AVIFに対応しています。
 
