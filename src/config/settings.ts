@@ -24,8 +24,6 @@ export const settings = {
     enabled: true,
     // ヘッダーメニューに表示する名称
     menuLabel: "About",
-    // ヘッダーに表示するLucideアイコン名（例: book-user・info・user-round・camera）
-    icon: "book-user",
     // ページ上部の小見出し
     eyebrow: "ABOUT",
     // ページタイトル
@@ -81,6 +79,14 @@ export const settings = {
   header: {
     // ヘッダー項目の表示順。about・rss・search・themeを指定し、不要な項目は削除
     menu: ["about", "rss", "search", "theme"] as const,
+    // ヘッダーに表示するLucideアイコン名。Lucideのkebab-case名を指定
+    icons: {
+      about: "book-user",
+      rss: "rss",
+      search: "search",
+      themeLight: "sun",
+      themeDark: "moon",
+    },
   },
   gallery: {
     // 写真一覧の行の高さ（px）
