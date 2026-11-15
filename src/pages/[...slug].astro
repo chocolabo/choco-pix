@@ -2,6 +2,10 @@
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { settings } from "~/config/settings";
 
+export function getStaticPaths() {
+  return settings.about.enabled ? [{ params: { slug: "about" } }] : [];
+}
+
 const about = settings.about;
 const profile = about.profile;
 const equipment = about.equipment;
