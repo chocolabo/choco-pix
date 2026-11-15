@@ -13,6 +13,9 @@ interface Photo {
   tags: string[];
   camera: string | null;
   lens: string | null;
+  aperture: string | null;
+  shutterSpeed: string | null;
+  iso: number | null;
   takenAt: string | null;
   width: number;
   height: number;
@@ -177,7 +180,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   </div>
 </dialog>
 
-<div class="photo-gallery" id="photo-gallery" data-load-batch-size={settings.gallery.loadBatchSize} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
+<div class="photo-gallery" id="photo-gallery" data-load-batch-size={settings.gallery.loadBatchSize} data-caption-show-alt={settings.gallery.lightboxCaption.showAlt} data-caption-show-title={settings.gallery.lightboxCaption.showTitle} data-caption-show-description={settings.gallery.lightboxCaption.showDescription} data-caption-show-tags={settings.gallery.lightboxCaption.showTags} data-caption-show-exif={settings.gallery.lightboxCaption.showExif} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
   {photos.map((photo, index) => (
     <a
       class="photo-gallery__item"
@@ -191,6 +194,9 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       data-ratio={photo.ratio}
       data-camera={photo.camera ?? ""}
       data-lens={photo.lens ?? ""}
+      data-aperture={photo.aperture ?? ""}
+      data-shutter-speed={photo.shutterSpeed ?? ""}
+      data-iso={photo.iso ?? ""}
       data-title={photo.title}
       data-description={photo.description}
       data-search={[photo.fileName, photo.path, photo.alt, photo.title, photo.description, photo.camera, photo.lens, ...photo.tags].filter(Boolean).join(" ")}
@@ -624,14 +630,43 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
             const currentLink = activePhotoLinks[instance.currIndex];
             if (!currentLink) { element.hidden = true; return; }
 
-            const camera = currentLink.dataset.camera?.trim() || "";
-            const lens = currentLink.dataset.lens?.trim() || "";
-            const cameraAndLens = [camera, lens].filter(Boolean).join(" / ");
-            const title = currentLink.dataset.title?.trim() || "";
-            const description = currentLink.dataset.description?.trim() || "";
+            const showAlt = galleryElement?.dataset.captionShowAlt === "true";
+            const showTitle = galleryElement?.dataset.captionShowTitle === "true";
+            const showDescription = galleryElement?.dataset.captionShowDescription === "true";
+            const showTags = galleryElement?.dataset.captionShowTags === "true";
+            const showExif = galleryElement?.dataset.captionShowExif === "true";
 
-            main.textContent = cameraAndLens || title || description;
-            secondary.textContent = cameraAndLens ? (title || description) : "";
+            const alt = showAlt ? currentLink.querySelector("img")?.alt.trim() || "" : "";
+            const title = showTitle ? currentLink.dataset.title?.trim() || "" : "";
+            const description = showDescription ? currentLink.dataset.description?.trim() || "" : "";
+            const tags = showTags ? (currentLink.dataset.tags || "").split("|").filter(Boolean) : [];
+
+            const exifItems: string[] = [];
+            if (showExif) {
+              const takenAt = currentLink.dataset.takenAt;
+              if (takenAt) {
+                const date = new Date(takenAt);
+                if (!Number.isNaN(date.getTime())) {
+                  exifItems.push(date.toLocaleString("ja-JP", {
+                    year: "numeric", month: "2-digit", day: "2-digit",
+                    hour: "2-digit", minute: "2-digit",
+                  }));
+                }
+              }
+              const camera = currentLink.dataset.camera?.trim() || "";
+              const lens = currentLink.dataset.lens?.trim() || "";
+              const aperture = currentLink.dataset.aperture?.trim() || "";
+              const shutterSpeed = currentLink.dataset.shutterSpeed?.trim() || "";
+              const iso = currentLink.dataset.iso?.trim() || "";
+              if (camera) exifItems.push(camera);
+              if (lens) exifItems.push(lens);
+              if (aperture) exifItems.push(aperture);
+              if (shutterSpeed) exifItems.push(shutterSpeed);
+              if (iso) exifItems.push("ISO " + iso);
+            }
+
+            main.textContent = [title, description, alt].filter(Boolean).join(" · ");
+            secondary.textContent = [...tags, ...exifItems].join(" · ");
             element.hidden = !main.textContent && !secondary.textContent;
           };
 
