@@ -5,7 +5,7 @@ import { settings } from "~/config/settings";
 const about = settings.about;
 const profile = about.profile;
 const equipment = about.equipment;
-const hasEquipment = equipment.cameras.length > 0 || equipment.lenses.length > 0;
+const hasProfile = Boolean(profile.name || profile.role || profile.image || profile.description);\nconst hasEquipment = equipment.cameras.length > 0 || equipment.lenses.length > 0;
 ---
 
 <BaseLayout title={about.title} description={about.description}>
@@ -22,7 +22,7 @@ const hasEquipment = equipment.cameras.length > 0 || equipment.lenses.length > 0
       </section>
     )}
 
-    {profile.enabled && (
+    {profile.enabled && hasProfile && (
       <section class="about-section" aria-labelledby="about-profile-title">
         <h2 id="about-profile-title">{profile.title}</h2>
         <div class="about-profile">
