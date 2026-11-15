@@ -48,6 +48,8 @@ export const settings = {
     thumbnailQuality: 80,
     // 拡大表示用WebP画像の品質（1〜100）
     lightboxQuality: 90,
+    // photos.meta.jsonに存在する、実際の画像がないファイル名のメタデータを削除するか（falseの場合は警告のみ）
+    deleteMissingMetadata: false,
     // 拡大表示時のキャプションに各情報を表示するか
     lightboxCaption: {
       // 写真の代替テキスト
