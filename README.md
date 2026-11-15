@@ -13,8 +13,6 @@ npm install
 npm run dev
 ~~~
 
-開発サーバーのURL（通常は `http://localhost:4321/`）をブラウザーで開きます。
-
 ## 写真の追加
 
 写真を `src/images/` 以下に保存します。フォルダは自由に分けられます。
