@@ -3,6 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import exifr from "exifr";
 import sharp from "sharp";
+import { settings } from "../src/config/settings.ts";
+
+const DELETE_MISSING_METADATA = settings.gallery.deleteMissingMetadata;
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IMAGE_ROOT = path.join(PROJECT_ROOT, "src", "images");
@@ -105,12 +108,18 @@ function normalizeMetaEntry(entry) {
 async function walk(directory) {
   const entries = await fs.readdir(directory, { withFileTypes: true });
   const files = [];
+  const directories = [directory];
   for (const entry of entries) {
     const fullPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...(await walk(fullPath)));
-    else if (entry.isFile() && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) files.push(fullPath);
+    if (entry.isDirectory()) {
+      const nested = await walk(fullPath);
+      files.push(...nested.files);
+      directories.push(...nested.directories);
+    } else if (entry.isFile() && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
+      files.push(fullPath);
+    }
   }
-  return files;
+  return { files, directories };
 }
 
 async function readFolderMeta(folderPath, fileNames) {
@@ -125,6 +134,20 @@ async function readFolderMeta(folderPath, fileNames) {
     else throw new Error("Could not read " + metaPath + ": " + (error instanceof Error ? error.message : String(error)));
   }
   let changed = false;
+  const existingFileNames = new Set(fileNames);
+  const missingFileNames = Object.keys(meta).filter((fileName) => !existingFileNames.has(fileName));
+
+  if (missingFileNames.length > 0) {
+    const relativeMetaPath = path.relative(PROJECT_ROOT, metaPath);
+    if (DELETE_MISSING_METADATA) {
+      for (const fileName of missingFileNames) delete meta[fileName];
+      changed = true;
+      console.log("Removed metadata for missing image(s): " + relativeMetaPath + " (" + missingFileNames.join(", ") + ")");
+    } else {
+      console.warn("Metadata entry references missing image(s): " + relativeMetaPath + " (" + missingFileNames.join(", ") + ")");
+    }
+  }
+
   for (const fileName of fileNames) {
     const existingEntry = meta[fileName];
     const entry =
@@ -310,7 +333,8 @@ async function readExif(filePath) {
 
 async function main() {
   await fs.mkdir(IMAGE_ROOT, { recursive: true });
-  const imageFiles = (await walk(IMAGE_ROOT)).sort((a, b) => a.localeCompare(b, "ja"));
+  const walked = await walk(IMAGE_ROOT);
+  const imageFiles = walked.files.sort((a, b) => a.localeCompare(b, "ja"));
   const filesByFolder = new Map();
   for (const file of imageFiles) {
     const folder = path.dirname(file);
@@ -319,16 +343,16 @@ async function main() {
   }
 
   const folderCache = new Map();
+  for (const folderPath of walked.directories) {
+    folderCache.set(folderPath, await readFolderMeta(folderPath, filesByFolder.get(folderPath) || []));
+  }
+
   const photos = [];
   for (const fullPath of imageFiles) {
     const relativePath = toPosixPath(path.relative(IMAGE_ROOT, fullPath));
     const fileName = path.basename(fullPath);
     const folderPath = path.dirname(fullPath);
-    let folderMeta = folderCache.get(folderPath);
-    if (!folderMeta) {
-      folderMeta = await readFolderMeta(folderPath, filesByFolder.get(folderPath) || []);
-      folderCache.set(folderPath, folderMeta);
-    }
+    const folderMeta = folderCache.get(folderPath) || {};
 
     const manual = normalizeMetaEntry(folderMeta[fileName]);
     const exif = await readExif(fullPath);
