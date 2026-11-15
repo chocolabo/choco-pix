@@ -6,6 +6,7 @@ import * as Lucide from "@lucide/astro";
 import "~/styles/global.css";
 interface Props { title?: string; description?: string; photoCount?: number }
 const { title, description = settings.site.description, photoCount } = Astro.props;
+const isAboutPage = Astro.url.pathname.replace(/\/+$/, "") === "/about";
 const pageTitle = title ? `${title} ${settings.site.titleSeparator} ${settings.site.name}` : settings.site.name;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? settings.site.url);
 const rssUrl = new URL("/rss.xml", Astro.site ?? settings.site.url);
@@ -69,9 +70,11 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
               </a>
             )
           ) : item === "search" ? (
-            <button class="search-open" id="search-open" type="button" aria-label="写真を検索" title="写真を検索" aria-haspopup="dialog" aria-controls="photo-search-dialog">
-              <SearchIcon size={19} aria-hidden="true" />
-            </button>
+            !isAboutPage && (
+              <button class="search-open" id="search-open" type="button" aria-label="写真を検索" title="写真を検索" aria-haspopup="dialog" aria-controls="photo-search-dialog">
+                <SearchIcon size={19} aria-hidden="true" />
+              </button>
+            )
           ) : item === "theme" ? (
             <button class="theme-toggle" type="button" aria-label="ダークモードに切り替え" title="ダークモードに切り替え">
               <ThemeDarkIcon class="theme-toggle__icon theme-toggle__icon--moon" size={19} aria-hidden="true" />
