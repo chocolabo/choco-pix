@@ -21,6 +21,10 @@ export const settings: Settings = {
     // RSSに掲載する撮影日の数（1日につき1枚）
     rssLimit: 5,
   },
+  ui: {
+    // 操作UIの言語（en・ja）
+    language: "en",
+  },
   about: {
     // Aboutページとヘッダーメニューのリンクを表示するか
     enabled: true,

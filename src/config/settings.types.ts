@@ -1,3 +1,9 @@
+export type UiLanguage = "en" | "ja";
+
+export interface UiSettings {
+  language: UiLanguage;
+}
+
 export type HeaderMenuItem = "about" | "rss" | "search" | "theme";
 
 export type ThemeMode = "system" | "light" | "dark";
@@ -92,6 +98,7 @@ export interface ThemeSettings {
 
 export interface Settings {
   site: SiteSettings;
+  ui: UiSettings;
   about: AboutSettings;
   home: HomeSettings;
   header: HeaderSettings;
