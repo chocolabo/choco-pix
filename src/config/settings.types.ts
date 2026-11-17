@@ -92,6 +92,10 @@ export interface GallerySettings {
   };
 }
 
+export interface SecuritySettings {
+  preventImageDownload: boolean;
+}
+
 export interface ThemeSettings {
   default: ThemeMode;
 }
@@ -103,5 +107,6 @@ export interface Settings {
   home: HomeSettings;
   header: HeaderSettings;
   gallery: GallerySettings;
+  security: SecuritySettings;
   theme: ThemeSettings;
 }
