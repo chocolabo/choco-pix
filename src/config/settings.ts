@@ -127,6 +127,10 @@ export const settings: Settings = {
       showExif: true,
     },
   },
+  security: {
+    // 画像の右クリック・ドラッグによる簡単な保存操作を抑制する（完全な保存防止ではありません）
+    preventImageDownload: true,
+  },
   theme: {
     // 初期テーマ（system・light・dark）
     default: "system",
