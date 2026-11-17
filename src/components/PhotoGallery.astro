@@ -787,9 +787,6 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               if (takenAt) {
                 const dateLabel = formatCaptureDateTime(takenAt);
                 if (dateLabel) {
-                    year: "numeric", month: "2-digit", day: "2-digit",
-                    hour: "2-digit", minute: "2-digit",
-                  });
                   exifElement.append(
                     createInfoItem("pswp__gallery-caption-row", ui.captureDate, "calendar", dateLabel),
                   );
