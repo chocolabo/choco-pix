@@ -109,7 +109,7 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
   </div>
 )}
 </header>
-<main><slot /></main><footer class="site-footer"><small>© {new Date().getFullYear()} {settings.site.name}</small></footer>
+<main><slot /></main><footer class="site-footer"><small>© {new Date().getFullYear()} {settings.site.name}</small><p class="site-footer__credit">Powered by <a href="https://astro.build/" target="_blank" rel="noopener noreferrer">Astro</a> &amp; <a href="https://github.com/chocolabo/choco-pix" target="_blank" rel="noopener noreferrer">Choco Pix</a></p></footer>
 <script>
   const searchButton = document.querySelector<HTMLButtonElement>("#search-open");
   if (searchButton?.dataset.searchHome === "true") {
