@@ -5,6 +5,7 @@ import rawPhotos from "~/data/photos.generated.json";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import PhotoGallery from "~/components/PhotoGallery.astro";
 import { settings } from "~/config/settings";
+import { getUiText } from "~/config/ui";
 
 type PhotoRecord = {
   path: string; fileName: string; folderPath: string; camera: string | null; lens: string | null;
@@ -44,6 +45,7 @@ const photoResults = await Promise.all((rawPhotos as PhotoRecord[]).map(async (p
   };
 }));
 const photos = photoResults.filter((photo): photo is NonNullable<typeof photo> => photo !== null);
+const ui = getUiText(settings.ui.language);
 const showHomeHeading =
   settings.home.heading.showEyebrow ||
   settings.home.heading.showTitle ||
@@ -58,5 +60,5 @@ const showHomeHeading =
     </section>
   )}
   {!showHomeHeading && photos.length > 0 && <div class="page-heading-spacer" aria-hidden="true"></div>}
-  {photos.length > 0 ? <PhotoGallery photos={photos} /> : <p class="empty-gallery">写真はまだ登録されていません。<br />src/images/ に写真を追加してください。</p>}
+  {photos.length > 0 ? <PhotoGallery photos={photos} /> : <p class="empty-gallery">{ui.emptyGallery}<br />{ui.emptyGalleryHint}</p>}
 </BaseLayout>

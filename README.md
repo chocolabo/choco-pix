@@ -52,7 +52,7 @@ npm run photos:generate
 
 ファビコンは画像を `public/` に置き、`site.favicon` にパスを指定します。SVG・PNG・ICO・JPG / JPEG・GIF・WebP・AVIFに対応しています。
 
-配布用テンプレートの初期URLは `https://example.com` です。実際のサイトとして公開する場合は、`src/config/settings.ts` の `site.url`、`astro.config.mjs` の `site`、`public/robots.txt` のSitemap URLを同じURLに変更してください。
+配布用テンプレートの初期URLは `https://example.com` です。実際のサイトとして公開する場合は、`src/config/settings.ts` の `site.url` だけを公開URLに変更してください。この値はAstroのサイトURL、サイトマップ、生成される `robots.txt` のSitemap URLに共通して使用されます。
 
 ## チェック・ビルド
 
