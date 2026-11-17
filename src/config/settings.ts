@@ -1,7 +1,7 @@
 export const settings = {
   site: {
     // サイト名
-    name: "Choco Photo Gallery",
+    name: "Choco Pix",
     // サイトの説明文
     description: "写真を楽しむフォトギャラリー。",
     // 公開サイトのURL（astro.config.mjsのsiteと同じURLを指定）

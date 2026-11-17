@@ -1,14 +1,14 @@
-# Astro Choco Photo Gallery
+# Choco Pix
 
-Astro製の静的フォトギャラリーです。写真を追加するだけで一覧を生成し、検索・絞り込み・拡大表示ができます。
+Choco Pixは、Astro製の静的フォトギャラリーです。写真を追加するだけで一覧を生成し、検索・絞り込み・拡大表示ができます。
 
 ## セットアップ
 
 Node.js 22.23.4以上とnpmが必要です。
 
 ~~~bash
-git clone https://github.com/chocolabo/astro-choco-photo-gallery.git
-cd astro-choco-photo-gallery
+git clone https://github.com/chocolabo/choco-pix.git
+cd choco-pix
 npm install
 npm run dev
 ~~~
