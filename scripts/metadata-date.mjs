@@ -3,7 +3,7 @@ function normalizeTimeZoneOffset(value) {
   const raw = String(value).trim();
   if (/^z$/i.test(raw)) return "Z";
 
-  const match = /^([+-])(\\d{2}):?(\\d{2})$/.exec(raw);
+  const match = /^([+-])(\d{2}):?(\d{2})$/.exec(raw);
   if (!match) return null;
 
   const hours = Number(match[2]);
@@ -48,7 +48,7 @@ export function normalizeTakenAt(value, offset = null) {
   const raw = value instanceof Date ? dateObjectToExifString(value) : String(value).trim();
   if (!raw) return null;
 
-  const dateOnly = /^(\\d{4})[:-](\\d{2})[:-](\\d{2})$/.exec(raw);
+  const dateOnly = /^(\d{4})[:-](\d{2})[:-](\d{2})$/.exec(raw);
   if (dateOnly) {
     const year = Number(dateOnly[1]);
     const month = Number(dateOnly[2]);
@@ -57,7 +57,7 @@ export function normalizeTakenAt(value, offset = null) {
     return `${dateOnly[1]}-${dateOnly[2]}-${dateOnly[3]}`;
   }
 
-  const match = /^(\\d{4})[:-](\\d{2})[:-](\\d{2})[ T](\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d+))?(?:\\s*(Z|[+-]\\d{2}:?\\d{2}))?$/i.exec(raw);
+  const match = /^(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(?:\s*(Z|[+-]\d{2}:?\d{2}))?$/i.exec(raw);
   if (!match) return null;
 
   const [, yearText, monthText, dayText, hourText, minuteText, secondText, fraction, inlineOffset] = match;

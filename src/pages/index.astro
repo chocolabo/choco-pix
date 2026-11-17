@@ -54,7 +54,7 @@ const showHomeHeading =
 <BaseLayout photoCount={photos.length > 0 ? photos.length : undefined}>
   {showHomeHeading && (
     <section class="page-heading">
-      {settings.home.heading.showEyebrow && <p class="eyebrow">PHOTO COLLECTION</p>}
+      {settings.home.heading.showEyebrow && <p class="eyebrow">{ui.photoCollectionEyebrow}</p>}
       {settings.home.heading.showTitle && <h1>写真を、並べて楽しむ。</h1>}
       {settings.home.heading.showDescription && <p>日々の風景や、心に残った瞬間を集めたフォトギャラリーです。</p>}
     </section>

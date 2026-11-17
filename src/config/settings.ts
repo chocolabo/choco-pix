@@ -6,7 +6,7 @@ export const settings: Settings = {
     name: "Choco Pix",
     // サイトの説明文
     description: "写真を楽しむフォトギャラリー。",
-    // 公開サイトのURL（astro.config.mjsのsiteと同じURLを指定）
+    // 公開サイトのURL（Astroのsite設定とrobots.txtのSitemap URLにも使用）
     url: "https://example.com",
     // public/内のファビコン画像。SVG・PNG・ICO・JPG・GIF・WebP・AVIFに対応。空文字列で非表示
     favicon: "/favicon.svg",

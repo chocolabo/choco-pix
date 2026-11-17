@@ -35,7 +35,7 @@ for (const [modulePath, module] of Object.entries(imageModules)) {
 
 function getCaptureDateKey(value: string | null): string | null {
   if (!value) return null;
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   if (!match) return null;
 
   const year = Number(match[1]);
@@ -52,7 +52,7 @@ function getCaptureDateKey(value: string | null): string | null {
 }
 
 function getRssPubDate(value: string, dateKey: string): Date {
-  if (/(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value)) {
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) {
     const date = new Date(value);
     if (!Number.isNaN(date.getTime())) return date;
   }

@@ -122,7 +122,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
           </div>
         </div>
 
-        <span class="gallery-date-range__separator" aria-hidden="true">{ui.to}</span>
+        <span class="gallery-date-range__separator" aria-hidden="true">{ui.dateRangeSeparator}</span>
 
         <div class="gallery-date-picker" data-date-picker="to">
           <label class="gallery-date-picker__label" for="photo-date-to-text">{ui.to}</label>
@@ -246,6 +246,32 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   let activePhotoLinks = [...photoLinks];
   let displayedPhotoCount = loadBatchSize;
 
+  const formatCaptureDateTime = (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(value);
+    if (!match) return value;
+
+    const [, year, month, day, hour, minute, second] = match;
+    // EXIF time is the camera's local wall-clock time. Build a local Date from
+    // those components only for locale formatting; do not convert its timezone.
+    const captureDate = new Date(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+      Number(hour),
+      Number(minute),
+      Number(second),
+    );
+    if (Number.isNaN(captureDate.getTime())) return value;
+
+    return captureDate.toLocaleString(ui.locale, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
   const normalizeSearch = (value: string) =>
     value.normalize("NFKC").toLocaleLowerCase(ui.locale).trim().replace(/\s+/g, " ");
 
@@ -356,7 +382,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         button.type = "button";
         button.className = "gallery-calendar__day";
         button.textContent = String(day);
-        button.setAttribute("aria-label", date.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
+        button.setAttribute("aria-label", date.toLocaleDateString(ui.locale), { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
         button.setAttribute("aria-pressed", value === selectedValue ? "true" : "false");
 
         if (weekday === 0) button.classList.add("is-sunday");
@@ -876,6 +902,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     const applyLightboxTheme = () => {
       const root = document.querySelector<HTMLElement>(".pswp--choco-gallery");
       if (!root) return;
+      root.lang = galleryElement?.dataset.uiLanguage ?? "en";
 
       const theme = {
         "--pswp-bg": "#151515",
