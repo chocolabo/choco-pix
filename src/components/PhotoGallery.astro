@@ -382,7 +382,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         button.type = "button";
         button.className = "gallery-calendar__day";
         button.textContent = String(day);
-        button.setAttribute("aria-label", date.toLocaleDateString(ui.locale), { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
+        button.setAttribute("aria-label", date.toLocaleDateString(ui.locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
         button.setAttribute("aria-pressed", value === selectedValue ? "true" : "false");
 
         if (weekday === 0) button.classList.add("is-sunday");
@@ -825,7 +825,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               }
               if (iso) {
                 settings.append(
-                  createInfoItem("pswp__gallery-caption-setting", ui.iso + " ISO " + iso, "iso", "ISO " + iso),
+                  createInfoItem("pswp__gallery-caption-setting", ui.iso + " " + iso, "iso", "ISO " + iso),
                 );
               }
 

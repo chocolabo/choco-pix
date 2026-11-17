@@ -48,7 +48,7 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
 <meta name="generator" content={Astro.generator} /><title>{pageTitle}</title><meta name="description" content={description} />
 <link rel="canonical" href={canonical} /><meta property="og:type" content="website" /><meta property="og:site_name" content={settings.site.name} />
 <meta property="og:title" content={pageTitle} /><meta property="og:description" content={description} /><meta property="og:url" content={canonical} /><meta property="og:locale" content={settings.site.locale} />
-{settings.site.rssEnabled && <link rel="alternate" type="application/rss+xml" title={`${settings.site.name} RSS Feed`} href={rssUrl} />}
+{settings.site.rssEnabled && <link rel="alternate" type="application/rss+xml" title={`${settings.site.name} ${ui.rssFeed}`} href={rssUrl} />}
 <meta name="twitter:card" content="summary_large_image" />{settings.site.favicon && <link rel="icon" href={settings.site.favicon} type={faviconType} />}
 <script is:inline>(() => {
   const saved = localStorage.getItem("theme");
