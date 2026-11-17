@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#7b8063"/><circle cx="32" cy="32" r="17" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="32" r="6" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Choco Photo Gallery</title>
+  <rect width="64" height="64" rx="15" fill="#7b8063"/>
+  <path d="M13 23.5a4.5 4.5 0 0 1 4.5-4.5h6.1l3.2-5h10.4l3.2 5h6.1a4.5 4.5 0 0 1 4.5 4.5v22a4.5 4.5 0 0 1-4.5 4.5h-29a4.5 4.5 0 0 1-4.5-4.5z" fill="#f7f6f3"/>
+  <circle cx="32" cy="34.5" r="12" fill="#7b8063"/>
+  <circle cx="32" cy="34.5" r="8" fill="none" stroke="#f7f6f3" stroke-width="2.8"/>
+  <circle cx="32" cy="34.5" r="3.2" fill="#f7f6f3"/>
+  <circle cx="45.5" cy="24" r="2" fill="#7b8063"/>
+</svg>
