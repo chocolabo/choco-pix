@@ -57,6 +57,7 @@ npm run photos:generate
 ## チェック・ビルド
 
 ~~~bash
+npm test
 npm run check
 npm run build
 npm run preview
