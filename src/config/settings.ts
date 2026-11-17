@@ -1,4 +1,6 @@
-export const settings = {
+import type { Settings } from "./settings.types";
+
+export const settings: Settings = {
   site: {
     // サイト名
     name: "Choco Pix",
