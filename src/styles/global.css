@@ -809,3 +809,13 @@ main{min-height:calc(100vh - 120px)}.page-heading{max-width:900px;margin:0 auto;
 @media (prefers-reduced-motion: reduce) {
   .search-dialog[open] { animation: none; }
 }
+
+
+/* Discourage casual saving of gallery images when enabled in settings. */
+html:has(.photo-gallery[data-prevent-image-download="true"]) .photo-gallery__item img,
+html:has(.photo-gallery[data-prevent-image-download="true"]) .pswp--choco-gallery .pswp__img {
+  -webkit-user-drag: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
