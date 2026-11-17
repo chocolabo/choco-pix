@@ -244,6 +244,8 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   const preventImageDownload = galleryElement?.dataset.preventImageDownload === "true";
 
   if (preventImageDownload) {
+    document.documentElement.dataset.preventImageDownload = "true";
+
     const isGalleryImage = (target: EventTarget | null): boolean =>
       target instanceof Element &&
       Boolean(target.closest(".photo-gallery__item img, .pswp img"));
