@@ -7,8 +7,8 @@ Astro製の静的フォトギャラリーです。写真を追加するだけで
 Node.js 22.23.4以上とnpmが必要です。
 
 ~~~bash
-git clone https://github.com/chocolabo/astro-choco-photo-gallery.git
-cd astro-choco-photo-gallery
+git clone https://github.com/chocolabo/choco-pix.git
+cd choco-pix
 npm install
 npm run dev
 ~~~
