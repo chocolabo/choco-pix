@@ -177,7 +177,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   </div>
 </dialog>
 
-<div class="photo-gallery" id="photo-gallery" data-load-batch-size={settings.gallery.loadBatchSize} data-caption-show-alt={settings.gallery.lightboxCaption.showAlt} data-caption-show-title={settings.gallery.lightboxCaption.showTitle} data-caption-show-description={settings.gallery.lightboxCaption.showDescription} data-caption-show-tags={settings.gallery.lightboxCaption.showTags} data-caption-show-exif={settings.gallery.lightboxCaption.showExif} data-ui-language={settings.ui.language} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
+<div class="photo-gallery" id="photo-gallery" data-prevent-image-download={settings.security.preventImageDownload} data-load-batch-size={settings.gallery.loadBatchSize} data-caption-show-alt={settings.gallery.lightboxCaption.showAlt} data-caption-show-title={settings.gallery.lightboxCaption.showTitle} data-caption-show-description={settings.gallery.lightboxCaption.showDescription} data-caption-show-tags={settings.gallery.lightboxCaption.showTags} data-caption-show-exif={settings.gallery.lightboxCaption.showExif} data-ui-language={settings.ui.language} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
   {photos.map((photo, index) => (
     <a
       class="photo-gallery__item"
@@ -240,6 +240,22 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   const loadMoreSentinel = document.querySelector<HTMLElement>("#gallery-load-sentinel");
   const loadBatchSize = Math.max(1, Math.floor(Number(galleryElement?.dataset.loadBatchSize)) || 30);
   const supportsInfiniteScroll = Boolean(loadMoreSentinel && typeof IntersectionObserver !== "undefined");
+
+  const preventImageDownload = galleryElement?.dataset.preventImageDownload === "true";
+
+  if (preventImageDownload) {
+    const isGalleryImage = (target: EventTarget | null): boolean =>
+      target instanceof Element &&
+      Boolean(target.closest(".photo-gallery__item img, .pswp img"));
+
+    document.addEventListener("contextmenu", (event) => {
+      if (isGalleryImage(event.target)) event.preventDefault();
+    });
+
+    document.addEventListener("dragstart", (event) => {
+      if (isGalleryImage(event.target)) event.preventDefault();
+    });
+  }
 
   const originalOrder = new Map(photoLinks.map((link, index) => [link, index] as const));
   let sortedPhotoLinks = [...photoLinks];
