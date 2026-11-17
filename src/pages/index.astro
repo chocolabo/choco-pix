@@ -54,11 +54,11 @@ const showHomeHeading =
 <BaseLayout photoCount={photos.length > 0 ? photos.length : undefined}>
   {showHomeHeading && (
     <section class="page-heading">
-      {settings.home.heading.showEyebrow && <p class="eyebrow">{ui.photoCollectionEyebrow}</p>}
+      {settings.home.heading.showEyebrow && <p class="eyebrow" lang={settings.ui.language}>{ui.photoCollectionEyebrow}</p>}
       {settings.home.heading.showTitle && <h1>写真を、並べて楽しむ。</h1>}
       {settings.home.heading.showDescription && <p>日々の風景や、心に残った瞬間を集めたフォトギャラリーです。</p>}
     </section>
   )}
   {!showHomeHeading && photos.length > 0 && <div class="page-heading-spacer" aria-hidden="true"></div>}
-  {photos.length > 0 ? <PhotoGallery photos={photos} /> : <p class="empty-gallery">{ui.emptyGallery}<br />{ui.emptyGalleryHint}</p>}
+  {photos.length > 0 ? <PhotoGallery photos={photos} /> : <p class="empty-gallery" lang={settings.ui.language}>{ui.emptyGallery}<br />{ui.emptyGalleryHint}</p>}
 </BaseLayout>

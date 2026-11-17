@@ -211,7 +211,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     </a>
   ))}
 </div>
-<p class="gallery-no-results" id="gallery-no-results" hidden>{ui.noResults}</p>
+<p class="gallery-no-results" id="gallery-no-results" lang={settings.ui.language} hidden>{ui.noResults}</p>
 <div class="gallery-load-sentinel" id="gallery-load-sentinel" aria-hidden="true"></div>
 
 <script>
@@ -253,14 +253,14 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     const [, year, month, day, hour, minute, second] = match;
     // EXIF time is the camera's local wall-clock time. Build a local Date from
     // those components only for locale formatting; do not convert its timezone.
-    const captureDate = new Date(
+    const captureDate = new Date(Date.UTC(
       Number(year),
       Number(month) - 1,
       Number(day),
       Number(hour),
       Number(minute),
       Number(second),
-    );
+    ));
     if (Number.isNaN(captureDate.getTime())) return value;
 
     return captureDate.toLocaleString(ui.locale, {
@@ -269,6 +269,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       day: "2-digit",
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: "UTC",
     });
   };
 

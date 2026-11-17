@@ -102,7 +102,7 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
       </div>
     )}
     {photoCount !== undefined && (
-      <p class="gallery-header-count" id="gallery-result-count" role="status" aria-live="polite">
+      <p class="gallery-header-count" lang={settings.ui.language} id="gallery-result-count" role="status" aria-live="polite">
         {ui.photoCount(photoCount, photoCount)}
       </p>
     )}
