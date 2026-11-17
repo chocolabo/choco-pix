@@ -666,10 +666,10 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
 
     lightbox.on("uiRegister", () => {
       const pswp = lightbox.pswp;
-      const ui = pswp?.ui;
-      if (!pswp || !ui) return;
+      const pswpUi = pswp?.ui;
+      if (!pswp || !pswpUi) return;
 
-      ui.registerElement({
+      pswpUi.registerElement({
         name: "gallery-caption",
         className: "pswp__gallery-caption",
         appendTo: "root",
@@ -848,7 +848,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         },
       });
 
-      ui.registerElement({
+      pswpUi.registerElement({
         name: "gallery-thumbnails",
         className: "pswp__gallery-thumbnails",
         appendTo: "root",
