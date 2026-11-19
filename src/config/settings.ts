@@ -123,8 +123,20 @@ export const settings: Settings = {
       showDescription: true,
       // 写真のタグ
       showTags: false,
-      // EXIF情報（撮影日時・カメラ・レンズ・絞り値・シャッター速度・ISO感度）
+      // EXIF情報全体を表示するか
       showExif: true,
+      // 撮影日時を表示するか
+      showExifDate: true,
+      // カメラを表示するか
+      showExifCamera: true,
+      // レンズを表示するか
+      showExifLens: true,
+      // 絞り値を表示するか
+      showExifAperture: true,
+      // シャッター速度を表示するか
+      showExifShutterSpeed: true,
+      // ISO感度を表示するか
+      showExifIso: true,
     },
   },
   security: {
