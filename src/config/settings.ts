@@ -127,6 +127,8 @@ export const settings: Settings = {
       showExif: true,
       // 撮影日時を表示するか
       showExifDate: true,
+      // 撮影日時の表記。"locale" はUI言語に合わせる。任意の形式では YYYY=年、MM=月、DD=日、HH=時、mm=分、ss=秒
+      dateTimeFormat: "locale",
       // カメラを表示するか
       showExifCamera: true,
       // レンズを表示するか
