@@ -177,7 +177,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   </div>
 </dialog>
 
-<div class="photo-gallery" id="photo-gallery" data-prevent-image-download={settings.security.preventImageDownload} data-load-batch-size={settings.gallery.loadBatchSize} data-caption-show-alt={settings.gallery.lightboxCaption.showAlt} data-caption-show-title={settings.gallery.lightboxCaption.showTitle} data-caption-show-description={settings.gallery.lightboxCaption.showDescription} data-caption-show-tags={settings.gallery.lightboxCaption.showTags} data-caption-show-exif={settings.gallery.lightboxCaption.showExif} data-ui-language={settings.ui.language} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
+<div class="photo-gallery" id="photo-gallery" data-prevent-image-download={settings.security.preventImageDownload} data-load-batch-size={settings.gallery.loadBatchSize} data-caption-show-alt={settings.gallery.lightboxCaption.showAlt} data-caption-show-title={settings.gallery.lightboxCaption.showTitle} data-caption-show-description={settings.gallery.lightboxCaption.showDescription} data-caption-show-tags={settings.gallery.lightboxCaption.showTags} data-caption-show-exif={settings.gallery.lightboxCaption.showExif} data-caption-show-exif-date={settings.gallery.lightboxCaption.showExifDate} data-caption-show-exif-camera={settings.gallery.lightboxCaption.showExifCamera} data-caption-show-exif-lens={settings.gallery.lightboxCaption.showExifLens} data-caption-show-exif-aperture={settings.gallery.lightboxCaption.showExifAperture} data-caption-show-exif-shutter-speed={settings.gallery.lightboxCaption.showExifShutterSpeed} data-caption-show-exif-iso={settings.gallery.lightboxCaption.showExifIso} data-ui-language={settings.ui.language} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
   {photos.map((photo, index) => (
     <a
       class="photo-gallery__item"
@@ -788,6 +788,12 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
             const showDescription = galleryElement?.dataset.captionShowDescription === "true";
             const showTags = galleryElement?.dataset.captionShowTags === "true";
             const showExif = galleryElement?.dataset.captionShowExif === "true";
+            const showExifDate = galleryElement?.dataset.captionShowExifDate === "true";
+            const showExifCamera = galleryElement?.dataset.captionShowExifCamera === "true";
+            const showExifLens = galleryElement?.dataset.captionShowExifLens === "true";
+            const showExifAperture = galleryElement?.dataset.captionShowExifAperture === "true";
+            const showExifShutterSpeed = galleryElement?.dataset.captionShowExifShutterSpeed === "true";
+            const showExifIso = galleryElement?.dataset.captionShowExifIso === "true";
 
             const alt = showAlt ? currentLink.querySelector("img")?.alt.trim() || "" : "";
             const title = showTitle ? currentLink.dataset.title?.trim() || "" : "";
@@ -802,28 +808,31 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
 
             exifElement.replaceChildren();
             if (showExif) {
-              const takenAt = currentLink.dataset.takenAt?.trim() || "";
-              if (takenAt) {
-                const dateLabel = formatCaptureDateTime(takenAt);
-                if (dateLabel) {
-                  exifElement.append(
-                    createInfoItem("pswp__gallery-caption-row", ui.captureDate, "calendar", dateLabel),
-                  );
+              if (showExifDate) {
+                const takenAt = currentLink.dataset.takenAt?.trim() || "";
+                if (takenAt) {
+                  const dateLabel = formatCaptureDateTime(takenAt);
+                  if (dateLabel) {
+                    exifElement.append(
+                      createInfoItem("pswp__gallery-caption-row", ui.captureDate, "calendar", dateLabel),
+                    );
+                  }
                 }
               }
 
-              const camera = currentLink.dataset.camera?.trim() || "";
-              const lens = currentLink.dataset.lens?.trim() || "";
+              const camera = showExifCamera ? currentLink.dataset.camera?.trim() || "" : "";
+              const lens = showExifLens ? currentLink.dataset.lens?.trim() || "" : "";
               if (camera || lens) {
                 const equipment = camera && lens ? camera + " / " + lens : camera || lens;
+                const equipmentLabel = camera && lens ? ui.cameraAndLens : camera ? ui.camera : ui.lens;
                 exifElement.append(
-                  createInfoItem("pswp__gallery-caption-row", ui.cameraAndLens, "camera", equipment),
+                  createInfoItem("pswp__gallery-caption-row", equipmentLabel, "camera", equipment),
                 );
               }
 
-              const aperture = currentLink.dataset.aperture?.trim() || "";
-              const shutterSpeed = currentLink.dataset.shutterSpeed?.trim() || "";
-              const iso = currentLink.dataset.iso?.trim() || "";
+              const aperture = showExifAperture ? currentLink.dataset.aperture?.trim() || "" : "";
+              const shutterSpeed = showExifShutterSpeed ? currentLink.dataset.shutterSpeed?.trim() || "" : "";
+              const iso = showExifIso ? currentLink.dataset.iso?.trim() || "" : "";
               const settings = document.createElement("div");
               settings.className = "pswp__gallery-caption-settings";
               settings.setAttribute("role", "group");
