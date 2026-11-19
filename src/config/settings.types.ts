@@ -90,6 +90,7 @@ export interface GallerySettings {
     showTags: boolean;
     showExif: boolean;
     showExifDate: boolean;
+    dateTimeFormat: string;
     showExifCamera: boolean;
     showExifLens: boolean;
     showExifAperture: boolean;
