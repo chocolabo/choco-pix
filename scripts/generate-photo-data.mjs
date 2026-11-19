@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import exifr from "exifr";
 import sharp from "sharp";
+import { normalizeTakenAt } from "./metadata-date.mjs";
 import { settings } from "../src/config/settings.ts";
 
 const DELETE_MISSING_METADATA = settings.gallery.deleteMissingMetadata;
@@ -63,19 +64,7 @@ function toNumber(value) {
   return null;
 }
 
-function normalizeTakenAt(value) {
-  if (value === null || value === undefined || value === "") return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
-  const raw = normalizeText(value);
-  const match = raw.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/);
-  if (match) {
-    const parts = match.slice(1).map(Number);
-    const date = new Date(parts[0], parts[1] - 1, parts[2], parts[3], parts[4], parts[5]);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-  }
-  const parsed = new Date(raw);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-}
+
 
 function formatAperture(value) {
   if (value === null || value === undefined || value === "") return null;
@@ -274,6 +263,9 @@ function parseWebpTiffExif(exifBuffer) {
     dateTime: ifd0.get(0x0132) ?? null,
     dateTimeOriginal: exifIfd.get(0x9003) ?? null,
     dateTimeDigitized: exifIfd.get(0x9004) ?? null,
+    offsetTime: ifd0.get(0x9010) ?? null,
+    offsetTimeOriginal: exifIfd.get(0x9011) ?? null,
+    offsetTimeDigitized: exifIfd.get(0x9012) ?? null,
     exposureTime: exifIfd.get(0x829a) ?? null,
     fNumber: exifIfd.get(0x829d) ?? null,
     iso: exifIfd.get(0x8827) ?? exifIfd.get(0x8833) ?? null,
@@ -302,7 +294,7 @@ async function readWebpExif(filePath) {
     aperture: formatAperture(tags.fNumber),
     shutterSpeed: formatShutterSpeed(tags.exposureTime),
     iso: toNumber(tags.iso),
-    takenAt: normalizeTakenAt(tags.dateTimeOriginal || tags.dateTimeDigitized || tags.dateTime),
+    takenAt: normalizeTakenAt(tags.dateTimeOriginal || tags.dateTimeDigitized || tags.dateTime, tags.offsetTimeOriginal || tags.offsetTimeDigitized || tags.offsetTime),
   };
 }
 
@@ -312,7 +304,7 @@ async function readExif(filePath) {
       return await readWebpExif(filePath);
     }
 
-    const tags = await exifr.parse(filePath, { gps: false });
+    const tags = await exifr.parse(filePath, { gps: false, reviveValues: false });
     if (!tags) return {};
     const camera = normalizeCameraName(tags.Make, tags.Model);
     const lens = normalizeLensName(tags.LensModel || tags.Lens);
@@ -323,7 +315,14 @@ async function readExif(filePath) {
       aperture: formatAperture(tags.FNumber),
       shutterSpeed: formatShutterSpeed(tags.ExposureTime),
       iso: iso !== null ? iso : null,
-      takenAt: normalizeTakenAt(tags.DateTimeOriginal || tags.DateTimeDigitized || tags.CreateDate),
+      takenAt: normalizeTakenAt(
+        tags.DateTimeOriginal || tags.DateTimeDigitized || tags.CreateDate,
+        tags.DateTimeOriginal
+          ? tags.OffsetTimeOriginal
+          : tags.DateTimeDigitized
+            ? tags.OffsetTimeDigitized
+            : tags.OffsetTime,
+      ),
     };
   } catch (error) {
     console.warn("Could not read EXIF: " + path.relative(IMAGE_ROOT, filePath) + " (" + (error instanceof Error ? error.message : String(error)) + ")");

@@ -1,6 +1,6 @@
-# Astro Choco Photo Gallery
+# Choco Pix
 
-Astro製の静的フォトギャラリーです。写真を追加するだけで一覧を生成し、検索・絞り込み・拡大表示ができます。
+Choco Pixは、Astro製の静的フォトギャラリーです。写真を追加するだけで一覧を生成し、検索・絞り込み・拡大表示ができます。
 
 ## セットアップ
 
@@ -36,7 +36,7 @@ npm run dev
 
 `alt`・`title`・`description`・`tags` は上記の順番で記述します。不足項目は空の値で補完され、既存の値や独自項目は保持されます。`camera` と `lens` は任意で、EXIF情報より優先されます。
 
-撮影日時・カメラ・レンズ・絞り値・シャッター速度・ISO感度は、画像にEXIF情報があれば自動取得します。GPS情報は取得しません。カメラ名・レンズ名の表記は `src/data/camera-aliases.json` と `src/data/lens-aliases.json` で統一できます。
+撮影日時・カメラ・レンズ・絞り値・シャッター速度・ISO感度は、画像にEXIF情報があれば自動取得します。タイムゾーン情報のない撮影日時はカメラ側の現地時刻として保持し、ビルド環境のタイムゾーンによる変換は行いません。EXIFにタイムゾーン情報がある場合は、そのオフセットも保持します。GPS情報は取得しません。カメラ名・レンズ名の表記は `src/data/camera-aliases.json` と `src/data/lens-aliases.json` で統一できます。
 
 写真情報は開発・チェック・ビルド時に自動生成されます。手動実行する場合：
 
@@ -48,15 +48,16 @@ npm run photos:generate
 
 ## 設定
 
-サイトやギャラリーの設定は `src/config/settings.ts` で変更します。Aboutページでは、サイト紹介（`about.site`）・プロフィール（`about.profile`）・使用機材（`about.equipment`）を個別に表示・非表示にでき、見出しや本文、プロフィール画像、カメラ・レンズの一覧も設定できます。カメラとレンズはチップラベルで表示されます。プロフィール画像は `public/` に置き、`image` にパスを指定してください。ヘッダーの各アイコンは `header.icons` でLucideのアイコン名を指定できます。About・RSS・検索・ライトモード・ダークモードのアイコンをそれぞれ変更できます。ヘッダーメニューの表示項目と順番は `header.menu` で変更できます。各項目の説明は設定ファイル内のコメントを参照してください。初期テーマは `theme.default` で `system`・`light`・`dark` から指定できます。ブラウザに保存済みのテーマ選択がある場合は、保存済みの選択が優先されます。
+サイトやギャラリーの設定は `src/config/settings.ts` で変更します。画像の右クリック・ドラッグによる簡単な保存操作を抑制したい場合は、`security.preventImageDownload` を `true` にします（完全な保存防止ではありません）。操作UIの言語は `ui.language` で指定でき、`en`（英語）または `ja`（日本語）を選べます。初期設定は英語です。これは操作UIだけに適用され、ページ本文の言語は `site.lang` で指定します。Aboutページでは、サイト紹介（`about.site`）・プロフィール（`about.profile`）・使用機材（`about.equipment`）を個別に表示・非表示にでき、見出しや本文、プロフィール画像、カメラ・レンズの一覧も設定できます。カメラとレンズはチップラベルで表示されます。プロフィール画像は `public/` に置き、`image` にパスを指定してください。ヘッダーの各アイコンは `header.icons` でLucideのアイコン名を指定できます。About・RSS・検索・ライトモード・ダークモードのアイコンをそれぞれ変更できます。ヘッダーメニューの表示項目と順番は `header.menu` で変更できます。各項目の説明は設定ファイル内のコメントを参照してください。初期テーマは `theme.default` で `system`・`light`・`dark` から指定できます。ブラウザに保存済みのテーマ選択がある場合は、保存済みの選択が優先されます。
 
 ファビコンは画像を `public/` に置き、`site.favicon` にパスを指定します。SVG・PNG・ICO・JPG / JPEG・GIF・WebP・AVIFに対応しています。
 
-配布用テンプレートの初期URLは `https://example.com` です。実際のサイトとして公開する場合は、`src/config/settings.ts` の `site.url`、`astro.config.mjs` の `site`、`public/robots.txt` のSitemap URLを同じURLに変更してください。
+配布用テンプレートの初期URLは `https://example.com` です。実際のサイトとして公開する場合は、`src/config/settings.ts` の `site.url` だけを公開URLに変更してください。この値はAstroのサイトURL、サイトマップ、生成される `robots.txt` のSitemap URLに共通して使用されます。
 
 ## チェック・ビルド
 
 ~~~bash
+npm test
 npm run check
 npm run build
 npm run preview

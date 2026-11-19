@@ -39,6 +39,7 @@ main{min-height:calc(100vh - 120px)}.page-heading{max-width:900px;margin:0 auto;
 .photo-gallery__item img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .3s ease}.photo-gallery__item:hover img{transform:scale(1.025)}
 .empty-gallery{margin:0 var(--page-gutter) 48px;padding:48px 16px;border:1px dashed var(--color-border);color:var(--color-muted);text-align:center}
 .site-footer{padding:28px var(--page-gutter);color:var(--color-muted);text-align:center}
+.site-footer__credit{margin:6px 0 0;font-size:.8rem}.site-footer__credit a{color:inherit;text-decoration:underline;text-underline-offset:3px}.site-footer__credit a:hover{color:var(--color-text)}
 @media(max-width:640px){.photo-gallery{--gallery-row-height:170px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
 /* PhotoSwipe: always use a dark presentation in the lightbox */
 .pswp--choco-gallery {
@@ -808,4 +809,14 @@ main{min-height:calc(100vh - 120px)}.page-heading{max-width:900px;margin:0 auto;
 }
 @media (prefers-reduced-motion: reduce) {
   .search-dialog[open] { animation: none; }
+}
+
+
+/* Discourage casual saving of gallery images when enabled in settings. */
+html[data-prevent-image-download="true"] .photo-gallery__item img,
+html[data-prevent-image-download="true"] .pswp--choco-gallery .pswp__img {
+  -webkit-user-drag: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }

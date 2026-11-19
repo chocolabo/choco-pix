@@ -2,6 +2,7 @@
 import "photoswipe/style.css";
 import { CalendarDays } from "@lucide/astro";
 import { settings } from "~/config/settings";
+import { getUiText } from "~/config/ui";
 
 interface Photo {
   path: string;
@@ -26,19 +27,20 @@ interface Photo {
 }
 interface Props { photos: Photo[] }
 const { photos } = Astro.props;
+const ui = getUiText(settings.ui.language);
 
 const tags = [...new Set(photos.flatMap((photo) => photo.tags))].sort((a, b) => a.localeCompare(b, "ja"));
 const cameras = [...new Set(photos.map((photo) => photo.camera).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "ja"));
 const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "ja"));
 ---
-<dialog class="search-dialog" id="photo-search-dialog" aria-labelledby="photo-search-title">
+<dialog class="search-dialog" id="photo-search-dialog" aria-labelledby="photo-search-title" lang={settings.ui.language}>
   <div class="search-dialog__panel">
     <div class="search-dialog__header">
       <div>
-        <p class="eyebrow">PHOTO SEARCH</p>
-        <h2 id="photo-search-title">Search Photos</h2>
+        <p class="eyebrow">{ui.searchEyebrow}</p>
+        <h2 id="photo-search-title">{ui.searchTitle}</h2>
       </div>
-      <button class="search-dialog__close" id="photo-search-close" type="button" aria-label="Close search">
+      <button class="search-dialog__close" id="photo-search-close" type="button" aria-label={ui.closeSearch}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -46,45 +48,45 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     </div>
 
     <div class="gallery-search">
-      <label for="photo-search">Keyword</label>
+      <label for="photo-search">{ui.keyword}</label>
       <input
         id="photo-search"
         type="search"
-        placeholder="Filename, description, tags, camera..."
+        placeholder={ui.searchPlaceholder}
         autocomplete="off"
       />
     </div>
 
     <div class="gallery-filter-fields">
       <label class="gallery-filter-field" for="photo-filter-tag">
-        <span>Tag</span>
+        <span>{ui.tag}</span>
         <select id="photo-filter-tag">
-          <option value="">All</option>
+          <option value="">{ui.all}</option>
           {tags.map((tag) => <option value={tag}>{tag}</option>)}
         </select>
       </label>
 
       <label class="gallery-filter-field" for="photo-filter-camera">
-        <span>Camera</span>
+        <span>{ui.camera}</span>
         <select id="photo-filter-camera">
-          <option value="">All</option>
+          <option value="">{ui.all}</option>
           {cameras.map((camera) => <option value={camera}>{camera}</option>)}
         </select>
       </label>
 
       <label class="gallery-filter-field" for="photo-filter-lens">
-        <span>Lens</span>
+        <span>{ui.lens}</span>
         <select id="photo-filter-lens">
-          <option value="">All</option>
+          <option value="">{ui.all}</option>
           {lenses.map((lens) => <option value={lens}>{lens}</option>)}
         </select>
       </label>
 
       <div class="gallery-date-range">
-        <span class="gallery-date-range__label">Date taken</span>
+        <span class="gallery-date-range__label">{ui.dateTaken}</span>
 
         <div class="gallery-date-picker" data-date-picker="from">
-          <label class="gallery-date-picker__label" for="photo-date-from-text">From</label>
+          <label class="gallery-date-picker__label" for="photo-date-from-text">{ui.from}</label>
           <div class="gallery-date-input-row">
             <input
               class="gallery-date-text"
@@ -93,13 +95,13 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               inputmode="numeric"
               placeholder="YYYY/MM/DD"
               autocomplete="off"
-              aria-label="Start date"
+              aria-label={ui.startDate}
             />
             <button
               class="gallery-calendar-toggle"
               id="photo-date-from-trigger"
               type="button"
-              aria-label="Open start date calendar"
+              aria-label={ui.openStartCalendar}
               aria-expanded="false"
               aria-controls="photo-date-from-calendar"
             >
@@ -109,21 +111,21 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
           </div>
           <div class="gallery-calendar" id="photo-date-from-calendar" hidden>
             <div class="gallery-calendar__header">
-              <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label="Previous month">‹</button>
+              <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label={ui.previousMonth}>‹</button>
               <p class="gallery-calendar__month" aria-live="polite"></p>
-              <button class="gallery-calendar__nav" type="button" data-calendar-next aria-label="Next month">›</button>
+              <button class="gallery-calendar__nav" type="button" data-calendar-next aria-label={ui.nextMonth}>›</button>
             </div>
             <div class="gallery-calendar__weekdays" aria-hidden="true">
-              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+              {ui.weekdays.map((day) => <span>{day}</span>)}
             </div>
             <div class="gallery-calendar__days"></div>
           </div>
         </div>
 
-        <span class="gallery-date-range__separator" aria-hidden="true">to</span>
+        <span class="gallery-date-range__separator" aria-hidden="true">{ui.dateRangeSeparator}</span>
 
         <div class="gallery-date-picker" data-date-picker="to">
-          <label class="gallery-date-picker__label" for="photo-date-to-text">To</label>
+          <label class="gallery-date-picker__label" for="photo-date-to-text">{ui.to}</label>
           <div class="gallery-date-input-row">
             <input
               class="gallery-date-text"
@@ -132,13 +134,13 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               inputmode="numeric"
               placeholder="YYYY/MM/DD"
               autocomplete="off"
-              aria-label="End date"
+              aria-label={ui.endDate}
             />
             <button
               class="gallery-calendar-toggle"
               id="photo-date-to-trigger"
               type="button"
-              aria-label="Open end date calendar"
+              aria-label={ui.openEndCalendar}
               aria-expanded="false"
               aria-controls="photo-date-to-calendar"
             >
@@ -148,12 +150,12 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
           </div>
           <div class="gallery-calendar" id="photo-date-to-calendar" hidden>
             <div class="gallery-calendar__header">
-              <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label="Previous month">‹</button>
+              <button class="gallery-calendar__nav" type="button" data-calendar-prev aria-label={ui.previousMonth}>‹</button>
               <p class="gallery-calendar__month" aria-live="polite"></p>
-              <button class="gallery-calendar__nav" type="button" data-calendar-next aria-label="Next month">›</button>
+              <button class="gallery-calendar__nav" type="button" data-calendar-next aria-label={ui.nextMonth}>›</button>
             </div>
             <div class="gallery-calendar__weekdays" aria-hidden="true">
-              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+              {ui.weekdays.map((day) => <span>{day}</span>)}
             </div>
             <div class="gallery-calendar__days"></div>
           </div>
@@ -161,21 +163,21 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       </div>
 
       <label class="gallery-filter-field" for="gallery-sort">
-        <span>Sort by</span>
-        <select id="gallery-sort" aria-label="Sort photos by date">
-          <option value="date-desc" selected>Date taken (Newest first)</option>
-          <option value="date-asc">Date taken (Oldest first)</option>
+        <span>{ui.sortBy}</span>
+        <select id="gallery-sort" aria-label={ui.sortPhotosByDate}>
+          <option value="date-desc" selected>{ui.newestFirst}</option>
+          <option value="date-asc">{ui.oldestFirst}</option>
         </select>
       </label>
     </div>
 
     <div class="search-dialog__footer">
-      <button class="gallery-filter-reset" id="photo-filter-reset" type="button">Clear filters</button>
+      <button class="gallery-filter-reset" id="photo-filter-reset" type="button">{ui.clearFilters}</button>
     </div>
   </div>
 </dialog>
 
-<div class="photo-gallery" id="photo-gallery" data-load-batch-size={settings.gallery.loadBatchSize} data-caption-show-alt={settings.gallery.lightboxCaption.showAlt} data-caption-show-title={settings.gallery.lightboxCaption.showTitle} data-caption-show-description={settings.gallery.lightboxCaption.showDescription} data-caption-show-tags={settings.gallery.lightboxCaption.showTags} data-caption-show-exif={settings.gallery.lightboxCaption.showExif} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
+<div class="photo-gallery" id="photo-gallery" data-prevent-image-download={settings.security.preventImageDownload} data-load-batch-size={settings.gallery.loadBatchSize} data-caption-show-alt={settings.gallery.lightboxCaption.showAlt} data-caption-show-title={settings.gallery.lightboxCaption.showTitle} data-caption-show-description={settings.gallery.lightboxCaption.showDescription} data-caption-show-tags={settings.gallery.lightboxCaption.showTags} data-caption-show-exif={settings.gallery.lightboxCaption.showExif} data-ui-language={settings.ui.language} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
   {photos.map((photo, index) => (
     <a
       class="photo-gallery__item"
@@ -196,7 +198,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       data-description={photo.description}
       data-search={[photo.fileName, photo.path, photo.alt, photo.title, photo.description, photo.camera, photo.lens, ...photo.tags].filter(Boolean).join(" ")}
       style={`--photo-ratio:${photo.ratio}`}
-      aria-label={photo.alt || photo.title || "写真を拡大"}
+      aria-label={photo.alt || photo.title || ui.openPhoto}
     >
       <img
         src={photo.thumbnailSrc}
@@ -209,13 +211,15 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     </a>
   ))}
 </div>
-<p class="gallery-no-results" id="gallery-no-results" hidden>条件に一致する写真がありません。</p>
+<p class="gallery-no-results" id="gallery-no-results" lang={settings.ui.language} hidden>{ui.noResults}</p>
 <div class="gallery-load-sentinel" id="gallery-load-sentinel" aria-hidden="true"></div>
 
 <script>
   import PhotoSwipeLightbox from "photoswipe/lightbox";
+  import { getUiText } from "../config/ui";
 
   const galleryElement = document.querySelector<HTMLElement>("#photo-gallery");
+  const ui = getUiText(galleryElement?.dataset.uiLanguage === "ja" ? "ja" : "en");
   const photoLinks = galleryElement
     ? Array.from(galleryElement.querySelectorAll<HTMLAnchorElement>("a"))
     : [];
@@ -237,13 +241,58 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   const loadBatchSize = Math.max(1, Math.floor(Number(galleryElement?.dataset.loadBatchSize)) || 30);
   const supportsInfiniteScroll = Boolean(loadMoreSentinel && typeof IntersectionObserver !== "undefined");
 
+  const preventImageDownload = galleryElement?.dataset.preventImageDownload === "true";
+
+  if (preventImageDownload) {
+    document.documentElement.dataset.preventImageDownload = "true";
+
+    const isGalleryImage = (target: EventTarget | null): boolean =>
+      target instanceof Element &&
+      Boolean(target.closest(".photo-gallery__item img, .pswp img"));
+
+    document.addEventListener("contextmenu", (event) => {
+      if (isGalleryImage(event.target)) event.preventDefault();
+    });
+
+    document.addEventListener("dragstart", (event) => {
+      if (isGalleryImage(event.target)) event.preventDefault();
+    });
+  }
+
   const originalOrder = new Map(photoLinks.map((link, index) => [link, index] as const));
   let sortedPhotoLinks = [...photoLinks];
   let activePhotoLinks = [...photoLinks];
   let displayedPhotoCount = loadBatchSize;
 
+  const formatCaptureDateTime = (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(value);
+    if (!match) return value;
+
+    const [, year, month, day, hour, minute, second] = match;
+    // EXIF time is the camera's local wall-clock time. Build a local Date from
+    // those components only for locale formatting; do not convert its timezone.
+    const captureDate = new Date(Date.UTC(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+      Number(hour),
+      Number(minute),
+      Number(second),
+    ));
+    if (Number.isNaN(captureDate.getTime())) return value;
+
+    return captureDate.toLocaleString(ui.locale, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
+  };
+
   const normalizeSearch = (value: string) =>
-    value.normalize("NFKC").toLocaleLowerCase("ja").trim().replace(/\s+/g, " ");
+    value.normalize("NFKC").toLocaleLowerCase(ui.locale).trim().replace(/\s+/g, " ");
 
   const updateKeywordUrl = (value: string) => {
     const url = new URL(window.location.href);
@@ -334,7 +383,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const selectedValue = input.value;
 
-      monthLabel.textContent = visibleMonth.toLocaleDateString("en-US", { year: "numeric", month: "long" });
+      monthLabel.textContent = visibleMonth.toLocaleDateString(ui.locale, { year: "numeric", month: "long" });
       daysContainer.replaceChildren();
 
       for (let blank = 0; blank < firstWeekday; blank += 1) {
@@ -352,7 +401,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         button.type = "button";
         button.className = "gallery-calendar__day";
         button.textContent = String(day);
-        button.setAttribute("aria-label", date.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
+        button.setAttribute("aria-label", date.toLocaleDateString(ui.locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
         button.setAttribute("aria-pressed", value === selectedValue ? "true" : "false");
 
         if (weekday === 0) button.classList.add("is-sunday");
@@ -484,7 +533,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     });
 
     if (resultCount) {
-      resultCount.textContent = activePhotoLinks.length + " / " + photoLinks.length + " photos";
+      resultCount.textContent = ui.photoCount(activePhotoLinks.length, photoLinks.length);
     }
     if (noResults) noResults.hidden = activePhotoLinks.length > 0;
     updateLoadMoreSentinel();
@@ -603,6 +652,12 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     let captionHeight = 0;
 
     const lightbox = new PhotoSwipeLightbox({
+      closeTitle: ui.closePhoto,
+      zoomTitle: ui.zoomPhoto,
+      arrowPrevTitle: ui.previousPhoto,
+      arrowNextTitle: ui.nextPhoto,
+      errorMsg: ui.imageLoadError,
+      indexIndicatorSep: ui.indexIndicatorSep,
       pswpModule: () => import("photoswipe"),
       mainClass: "pswp--choco-gallery",
       showHideAnimationType: "fade",
@@ -629,10 +684,10 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
 
     lightbox.on("uiRegister", () => {
       const pswp = lightbox.pswp;
-      const ui = pswp?.ui;
-      if (!pswp || !ui) return;
+      const pswpUi = pswp?.ui;
+      if (!pswp || !pswpUi) return;
 
-      ui.registerElement({
+      pswpUi.registerElement({
         name: "gallery-caption",
         className: "pswp__gallery-caption",
         appendTo: "root",
@@ -642,7 +697,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
           const tagsElement = document.createElement("div");
           tagsElement.className = "pswp__gallery-caption-tags";
           tagsElement.setAttribute("role", "group");
-          tagsElement.setAttribute("aria-label", "タグ");
+          tagsElement.setAttribute("aria-label", ui.tagsGroup);
           const exifElement = document.createElement("div");
           exifElement.className = "pswp__gallery-caption-exif";
           element.append(main, tagsElement, exifElement);
@@ -749,14 +804,10 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
             if (showExif) {
               const takenAt = currentLink.dataset.takenAt?.trim() || "";
               if (takenAt) {
-                const date = new Date(takenAt);
-                if (!Number.isNaN(date.getTime())) {
-                  const dateLabel = date.toLocaleString("ja-JP", {
-                    year: "numeric", month: "2-digit", day: "2-digit",
-                    hour: "2-digit", minute: "2-digit",
-                  });
+                const dateLabel = formatCaptureDateTime(takenAt);
+                if (dateLabel) {
                   exifElement.append(
-                    createInfoItem("pswp__gallery-caption-row", "撮影日時", "calendar", dateLabel),
+                    createInfoItem("pswp__gallery-caption-row", ui.captureDate, "calendar", dateLabel),
                   );
                 }
               }
@@ -766,7 +817,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               if (camera || lens) {
                 const equipment = camera && lens ? camera + " / " + lens : camera || lens;
                 exifElement.append(
-                  createInfoItem("pswp__gallery-caption-row", "カメラ・レンズ", "camera", equipment),
+                  createInfoItem("pswp__gallery-caption-row", ui.cameraAndLens, "camera", equipment),
                 );
               }
 
@@ -776,21 +827,21 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
               const settings = document.createElement("div");
               settings.className = "pswp__gallery-caption-settings";
               settings.setAttribute("role", "group");
-              settings.setAttribute("aria-label", "撮影設定");
+              settings.setAttribute("aria-label", ui.exposureSettings);
 
               if (aperture) {
                 settings.append(
-                  createInfoItem("pswp__gallery-caption-setting", "絞り値 " + aperture, "aperture", aperture),
+                  createInfoItem("pswp__gallery-caption-setting", ui.aperture + " " + aperture, "aperture", aperture),
                 );
               }
               if (shutterSpeed) {
                 settings.append(
-                  createInfoItem("pswp__gallery-caption-setting", "シャッター速度 " + shutterSpeed, "timer", shutterSpeed),
+                  createInfoItem("pswp__gallery-caption-setting", ui.shutterSpeed + " " + shutterSpeed, "timer", shutterSpeed),
                 );
               }
               if (iso) {
                 settings.append(
-                  createInfoItem("pswp__gallery-caption-setting", "ISO感度 " + iso, "iso", "ISO " + iso),
+                  createInfoItem("pswp__gallery-caption-setting", ui.iso + " " + iso, "iso", "ISO " + iso),
                 );
               }
 
@@ -815,7 +866,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         },
       });
 
-      ui.registerElement({
+      pswpUi.registerElement({
         name: "gallery-thumbnails",
         className: "pswp__gallery-thumbnails",
         appendTo: "root",
@@ -829,7 +880,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
             const button = document.createElement("button");
             button.type = "button";
             button.className = "pswp__gallery-thumbnail";
-            button.setAttribute("aria-label", link.getAttribute("aria-label") || `写真 ${index + 1}`);
+            button.setAttribute("aria-label", link.getAttribute("aria-label") || ui.photoNumber(index + 1));
             button.setAttribute("aria-current", "false");
             button.style.setProperty("--thumbnail-ratio", link.dataset.ratio || "0.667");
 
@@ -867,6 +918,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     const applyLightboxTheme = () => {
       const root = document.querySelector<HTMLElement>(".pswp--choco-gallery");
       if (!root) return;
+      root.lang = galleryElement?.dataset.uiLanguage ?? "en";
 
       const theme = {
         "--pswp-bg": "#151515",

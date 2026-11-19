@@ -1,10 +1,12 @@
-export const settings = {
+import type { Settings } from "./settings.types";
+
+export const settings: Settings = {
   site: {
     // サイト名
-    name: "Choco Photo Gallery",
+    name: "Choco Pix",
     // サイトの説明文
     description: "写真を楽しむフォトギャラリー。",
-    // 公開サイトのURL（astro.config.mjsのsiteと同じURLを指定）
+    // 公開サイトのURL（Astroのsite設定とrobots.txtのSitemap URLにも使用）
     url: "https://example.com",
     // public/内のファビコン画像。SVG・PNG・ICO・JPG・GIF・WebP・AVIFに対応。空文字列で非表示
     favicon: "/favicon.svg",
@@ -18,6 +20,10 @@ export const settings = {
     rssEnabled: true,
     // RSSに掲載する撮影日の数（1日につき1枚）
     rssLimit: 5,
+  },
+  ui: {
+    // 操作UIの言語（en・ja）
+    language: "en",
   },
   about: {
     // Aboutページとヘッダーメニューのリンクを表示するか
@@ -63,9 +69,9 @@ export const settings = {
       // セクション見出し
       title: "使用機材",
       // カメラ（チップラベルで表示）
-      cameras: [] as string[],
+      cameras: [],
       // レンズ（チップラベルで表示）
-      lenses: [] as string[],
+      lenses: [],
     },
   },
   home: {
@@ -78,7 +84,7 @@ export const settings = {
   },
   header: {
     // ヘッダー項目の表示順。about・rss・search・themeを指定し、不要な項目は削除
-    menu: ["about", "rss", "search", "theme"] as const,
+    menu: ["about", "rss", "search", "theme"],
     // ヘッダーに表示するLucideアイコン名。Lucideのkebab-case名を指定
     icons: {
       about: "user-round",
@@ -121,8 +127,12 @@ export const settings = {
       showExif: true,
     },
   },
+  security: {
+    // 画像の右クリック・ドラッグによる簡単な保存操作を抑制する（完全な保存防止ではありません）
+    preventImageDownload: true,
+  },
   theme: {
     // 初期テーマ（system・light・dark）
-    default: "system" as "system" | "light" | "dark",
+    default: "system",
   },
-} as const;
+};

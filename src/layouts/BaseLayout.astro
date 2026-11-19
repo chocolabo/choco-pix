@@ -2,10 +2,12 @@
 import "@fontsource/kosugi-maru/400.css";
 import "@fontsource-variable/montserrat";
 import { settings } from "~/config/settings";
+import { getUiText } from "~/config/ui";
 import { icons } from "@lucide/astro";
 import "~/styles/global.css";
 interface Props { title?: string; description?: string; photoCount?: number }
 const { title, description = settings.site.description, photoCount } = Astro.props;
+const ui = getUiText(settings.ui.language);
 const isAboutPage = Astro.url.pathname.replace(/\/+$/, "") === "/about";
 const pageTitle = title ? `${title} ${settings.site.titleSeparator} ${settings.site.name}` : settings.site.name;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? settings.site.url);
@@ -46,7 +48,7 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
 <meta name="generator" content={Astro.generator} /><title>{pageTitle}</title><meta name="description" content={description} />
 <link rel="canonical" href={canonical} /><meta property="og:type" content="website" /><meta property="og:site_name" content={settings.site.name} />
 <meta property="og:title" content={pageTitle} /><meta property="og:description" content={description} /><meta property="og:url" content={canonical} /><meta property="og:locale" content={settings.site.locale} />
-{settings.site.rssEnabled && <link rel="alternate" type="application/rss+xml" title={`${settings.site.name} RSS Feed`} href={rssUrl} />}
+{settings.site.rssEnabled && <link rel="alternate" type="application/rss+xml" title={`${settings.site.name} ${ui.rssFeed}`} href={rssUrl} />}
 <meta name="twitter:card" content="summary_large_image" />{settings.site.favicon && <link rel="icon" href={settings.site.favicon} type={faviconType} />}
 <script is:inline>(() => {
   const saved = localStorage.getItem("theme");
@@ -63,7 +65,7 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
 {(photoCount !== undefined || settings.header.menu.length > 0) && (
   <div class="header-tools">
     {settings.header.menu.length > 0 && (
-      <div class="header-actions">
+      <div class="header-actions" lang={settings.ui.language}>
         {settings.header.menu.map((item) =>
           item === "about" ? (
             settings.about.enabled && (
@@ -73,7 +75,7 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
             )
           ) : item === "rss" ? (
             settings.site.rssEnabled && (
-              <a class="rss-link" href="/rss.xml" aria-label="RSSフィード" title="RSSフィード">
+              <a class="rss-link" href="/rss.xml" aria-label={ui.rssFeed} title={ui.rssFeed}>
                 <RssIcon size={19} aria-hidden="true" />
               </a>
             )
@@ -82,8 +84,8 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
               class="search-open"
               id="search-open"
               type="button"
-              aria-label="写真を検索"
-              title="写真を検索"
+              aria-label={ui.searchPhotos}
+              title={ui.searchPhotos}
               aria-haspopup="dialog"
               aria-controls="photo-search-dialog"
               data-search-home={isAboutPage ? "true" : undefined}
@@ -91,7 +93,7 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
               <SearchIcon size={19} aria-hidden="true" />
             </button>
           ) : item === "theme" ? (
-            <button class="theme-toggle" type="button" aria-label="ダークモードに切り替え" title="ダークモードに切り替え">
+            <button class="theme-toggle" type="button" aria-label={ui.switchToDarkMode} title={ui.switchToDarkMode} data-label-dark={ui.switchToDarkMode} data-label-light={ui.switchToLightMode}>
               <ThemeDarkIcon class="theme-toggle__icon theme-toggle__icon--moon" size={19} aria-hidden="true" />
               <ThemeLightIcon class="theme-toggle__icon theme-toggle__icon--sun" size={19} aria-hidden="true" />
             </button>
@@ -100,14 +102,14 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
       </div>
     )}
     {photoCount !== undefined && (
-      <p class="gallery-header-count" id="gallery-result-count" role="status" aria-live="polite">
-        {photoCount} / {photoCount} 枚
+      <p class="gallery-header-count" lang={settings.ui.language} id="gallery-result-count" role="status" aria-live="polite">
+        {ui.photoCount(photoCount, photoCount)}
       </p>
     )}
   </div>
 )}
 </header>
-<main><slot /></main><footer class="site-footer"><small>© {new Date().getFullYear()} {settings.site.name}</small></footer>
+<main><slot /></main><footer class="site-footer"><small>© {new Date().getFullYear()} {settings.site.name}</small><p class="site-footer__credit">Powered by <a href="https://astro.build/" target="_blank" rel="noopener noreferrer">Astro</a> &amp; <a href="https://github.com/chocolabo/choco-pix" target="_blank" rel="noopener noreferrer">Choco Pix</a></p></footer>
 <script>
   const searchButton = document.querySelector<HTMLButtonElement>("#search-open");
   if (searchButton?.dataset.searchHome === "true") {
@@ -121,7 +123,8 @@ const ThemeDarkIcon = getLucideIcon(settings.header.icons.themeDark);
   const updateThemeButton = () => {
     if (!button) return;
     const isDark = document.documentElement.dataset.theme === "dark";
-    const label = isDark ? "ライトモードに切り替え" : "ダークモードに切り替え";
+    const label = isDark ? button.dataset.labelLight : button.dataset.labelDark;
+    if (!label) return;
     button.setAttribute("aria-label", label);
     button.setAttribute("title", label);
   };

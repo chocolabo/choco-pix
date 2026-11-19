@@ -1,5 +1,5 @@
 {
-  "name": "astro-choco-photo-gallery",
+  "name": "choco-pix",
   "private": true,
   "type": "module",
   "version": "1.0.0",
@@ -13,7 +13,8 @@
     "check": "astro check",
     "precheck": "npm run photos:generate",
     "photos:generate": "node scripts/generate-photo-data.mjs",
-    "prestart": "npm run photos:generate"
+    "prestart": "npm run photos:generate",
+    "test": "node --test"
   },
   "dependencies": {
     "@lucide/astro": "^1.73.0",

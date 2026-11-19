@@ -33,16 +33,30 @@ for (const [modulePath, module] of Object.entries(imageModules)) {
   }
 }
 
-function getLocalDateKey(value: string | null): string | null {
+function getCaptureDateKey(value: string | null): string | null {
   if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return null;
 
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) return null;
 
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return `${match[1]}-${match[2]}-${match[3]}`;
+}
+
+function getRssPubDate(value: string, dateKey: string): Date {
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return date;
+  }
+  return new Date(`${dateKey}T12:00:00.000Z`);
 }
 
 function escapeHtml(value: string): string {
@@ -59,7 +73,7 @@ export async function GET(context: { site: URL }) {
 
   const selectedPhotos = (photos as Photo[])
     .map((photo) => {
-      const dateKey = getLocalDateKey(photo.takenAt);
+      const dateKey = getCaptureDateKey(photo.takenAt);
       if (!dateKey) return null;
       return { dateKey, photo };
     })
@@ -101,7 +115,7 @@ export async function GET(context: { site: URL }) {
       title: displayDate,
       description,
       link: photoUrl,
-      pubDate: new Date(`${dateKey}T12:00:00`),
+      pubDate: getRssPubDate(photo.takenAt!, dateKey),
       content,
     };
   }));
