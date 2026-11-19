@@ -89,6 +89,12 @@ export interface GallerySettings {
     showDescription: boolean;
     showTags: boolean;
     showExif: boolean;
+    showExifDate: boolean;
+    showExifCamera: boolean;
+    showExifLens: boolean;
+    showExifAperture: boolean;
+    showExifShutterSpeed: boolean;
+    showExifIso: boolean;
   };
 }
 
