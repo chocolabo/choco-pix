@@ -237,7 +237,7 @@ async function addBulkTag(){
   $("bulkStatus").className="bulk-status error";
   return;
  }
- const tag=$("bulkTag").value.normalize("NFKC").replace(/\\s+/g," ").trim();
+ const tag=$("bulkTag").value.normalize("NFKC").replace(/\s+/g," ").trim();
  if(!tag)return;
  if(tag.length>80){alert("タグは80文字以内で入力してください。");return}
  bulkSaving=true;
