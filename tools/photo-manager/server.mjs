@@ -89,6 +89,85 @@ async function saveTags(body) {
   return tags;
 }
 
+
+async function addTagToPhotos(body) {
+  if (!Array.isArray(body.paths) || body.paths.length < 1 || body.paths.length > 500) {
+    throw new Error("Select between 1 and 500 photos.");
+  }
+  if (typeof body.tag !== "string") throw new Error("A tag is required.");
+  const tag = body.tag.normalize("NFKC").replace(/\\s+/g, " ").trim();
+  if (!tag || tag.length > 80) throw new Error("Tags must be 1–80 characters.");
+
+  const paths = [...new Set(body.paths.map(safeRelative))];
+  const groups = new Map();
+  for (const relative of paths) {
+    const imagePath = resolveImage(relative);
+    const stat = await fs.stat(imagePath);
+    if (!stat.isFile()) throw new Error("Image not found: " + relative);
+    const metaPath = path.join(path.dirname(imagePath), "photos.meta.json");
+    if (!groups.has(metaPath)) {
+      let meta = {};
+      try {
+        meta = JSON.parse(await fs.readFile(metaPath, "utf8"));
+        if (!meta || Array.isArray(meta) || typeof meta !== "object") {
+          throw new Error("Metadata root must be an object: " + metaPath);
+        }
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
+      groups.set(metaPath, { meta, changed: false });
+    }
+    groups.get(metaPath).items ??= [];
+    groups.get(metaPath).items.push({ relative, fileName: path.basename(imagePath) });
+  }
+
+  const updated = [];
+  const unchangedPaths = [];
+  for (const { meta, items } of groups.values()) {
+    for (const item of items) {
+      const old = meta[item.fileName] && typeof meta[item.fileName] === "object" && !Array.isArray(meta[item.fileName])
+        ? meta[item.fileName]
+        : {};
+      const currentTags = Array.isArray(old.tags)
+        ? [...new Set(old.tags.filter((value) => typeof value === "string").map((value) => value.trim()).filter(Boolean))]
+        : [];
+      if (currentTags.includes(tag)) {
+        unchangedPaths.push(item.relative);
+        continue;
+      }
+      const tags = [...currentTags, tag];
+      meta[item.fileName] = {
+        alt: Object.hasOwn(old, "alt") ? old.alt : "",
+        title: Object.hasOwn(old, "title") ? old.title : "",
+        description: Object.hasOwn(old, "description") ? old.description : "",
+        tags,
+        ...Object.fromEntries(Object.entries(old).filter(([key]) => !["alt", "title", "description", "tags"].includes(key))),
+      };
+      const group = groups.get(path.join(path.dirname(resolveImage(item.relative)), "photos.meta.json"));
+      group.changed = true;
+      updated.push({ path: item.relative, tags });
+    }
+  }
+
+  const staged = [];
+  try {
+    for (const [metaPath, group] of groups) {
+      if (!group.changed) continue;
+      const tempPath = metaPath + "." + process.pid + ".tmp";
+      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\\n", { encoding: "utf8", mode: 0o600 });
+      staged.push({ metaPath, tempPath });
+    }
+    for (const item of staged) {
+      await fs.rename(item.tempPath, item.metaPath);
+    }
+  } catch (error) {
+    await Promise.all(staged.map((item) => fs.rm(item.tempPath, { force: true })));
+    throw error;
+  }
+
+  return { tag, updated, unchangedPaths };
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://" + HOST + ":" + PORT);
@@ -114,6 +193,24 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "GET" && url.pathname === "/api/photos") {
       json(res, 200, { photos: await listPhotos() });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/tags/bulk") {
+      if (req.headers.origin && req.headers.origin !== "http://" + HOST + ":" + PORT) {
+        json(res, 403, { error: "Cross-origin requests are not allowed." });
+        return;
+      }
+      const body = await readBody(req);
+      const result = await addTagToPhotos(body);
+      json(res, 200, {
+        ok: true,
+        tag: result.tag,
+        updated: result.updated,
+        unchangedPaths: result.unchangedPaths,
+        updatedCount: result.updated.length,
+        unchangedCount: result.unchangedPaths.length,
+      });
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/tags") {
