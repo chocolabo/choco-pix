@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
+<link rel="stylesheet" href="/vendor/photoswipe.css">
+
 <title>Photo Manager | Choco Pix</title>
 <style>
 :root{font-family:Inter,"Noto Sans JP",system-ui,sans-serif;color:#302b2b;background:#f7f5f3;font-synthesis:none}
@@ -42,10 +44,6 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 .actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid #f0ebe8;flex:0 0 auto;background:#fff}
 .status{font-size:11px;color:#827976;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status.dirty{color:#a65a36}.status.saved{color:#54805f}
 .empty{padding:60px 20px;text-align:center;color:#928985;font-size:13px;grid-column:1/-1}
-.image-dialog{width:min(92vw,1200px);max-width:none;max-height:92dvh;padding:14px;border:1px solid #eee8e5;border-radius:16px;background:#fff;box-shadow:0 20px 70px #241b1b40}
-.image-dialog::backdrop{background:#171313bd}
-.image-dialog__header{display:flex;justify-content:flex-end;margin-bottom:8px}
-.image-dialog__image{display:block;width:100%;max-height:calc(92dvh - 66px);object-fit:contain}
 @media(max-width:850px){
  html,body{height:auto;min-height:100%}body{overflow:auto}
  .app{height:auto;min-height:100dvh;padding:20px 16px 32px;overflow:visible}
@@ -58,8 +56,6 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
  .preview{height:auto;max-height:min(42vh,320px);min-height:170px;aspect-ratio:16/9}
  .tags{max-height:none;overflow:visible}
  .actions{margin-top:18px}
- .image-dialog{width:96vw;padding:10px}
- .image-dialog__image{max-height:84dvh}
 }
 @media(max-height:620px) and (min-width:851px){
  .app{padding-top:12px;padding-bottom:12px}
@@ -86,12 +82,10 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 <div class="actions"><span class="status" id="status">変更はまだありません</span><button class="primary" id="save" type="button" disabled>保存</button></div>
 </div></section>
 </main>
-<dialog class="image-dialog" id="imageDialog" aria-label="画像プレビュー">
- <div class="image-dialog__header"><button class="secondary" id="closeImageDialog" type="button">閉じる</button></div>
- <img class="image-dialog__image" id="fullPreview" alt="">
-</dialog>
 </div>
-<script>
+<script type="module">
+import PhotoSwipeLightbox from "/vendor/photoswipe-lightbox.esm.js";
+
 const $=(id)=>document.getElementById(id);
 let photos=[],selected=null,workingTags=[],savedTags=[],dirty=false,tagHistory=[],historyIndex=-1;
 const setStatus=(text,kind="")=>{$("status").textContent=text;$("status").className="status "+kind;$("save").disabled=!dirty};
@@ -193,21 +187,26 @@ $("save").addEventListener("click",async()=>{
 });
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 const preview=$("preview");
-const imageDialog=$("imageDialog");
-const fullPreview=$("fullPreview");
+const photoSwipe = new PhotoSwipeLightbox({
+ pswpModule: () => import("/vendor/photoswipe.esm.js"),
+ bgOpacity: 0.92,
+ showHideAnimationType: "zoom",
+});
+photoSwipe.init();
 function openImagePreview(){
- if(!selected)return;
- fullPreview.src=selected.thumbnailUrl;
- fullPreview.alt=selected.alt||selected.fileName;
- imageDialog.showModal();
+ if(!selected||!preview.naturalWidth||!preview.naturalHeight)return;
+ photoSwipe.loadAndOpen(0,{
+  dataSource:[{
+   src:selected.thumbnailUrl,
+   width:preview.naturalWidth,
+   height:preview.naturalHeight,
+   alt:selected.alt||selected.fileName,
+  }],
+ });
 }
 preview.addEventListener("click",openImagePreview);
 preview.addEventListener("keydown",event=>{
  if(event.key==="Enter"||event.key===" "){event.preventDefault();openImagePreview()}
-});
-$("closeImageDialog").addEventListener("click",()=>imageDialog.close());
-imageDialog.addEventListener("click",event=>{
- if(event.target===imageDialog)imageDialog.close();
 });
 async function init(){
  try{const response=await fetch("/api/photos");const data=await response.json();if(!response.ok)throw new Error(data.error||"読み込みに失敗しました");photos=data.photos;
