@@ -74,15 +74,6 @@ h2{font-size:14px;margin:0}.muted{font-size:12px;color:var(--text-muted)}
 .bulk-mode-button[aria-pressed="true"]{background:var(--secondary-bg);color:var(--text)}
 .bulk-mode-button:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
 .bulk-mode-button:disabled{opacity:.45;cursor:not-allowed}
-.tag-suggestions{display:flex;flex:0 0 auto;flex-direction:column;gap:7px;margin-top:12px;padding-top:11px;border-top:1px solid var(--border-soft);min-height:0}
-.tag-suggestions-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:650;color:var(--text-secondary)}
-.tag-suggestions-list{display:flex;flex-wrap:wrap;gap:6px;max-height:104px;overflow-y:auto;overscroll-behavior:contain;padding:1px 4px 3px 1px}
-.tag-suggestion{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:11px;cursor:pointer}
-.tag-suggestion:hover:not(:disabled){border-color:#bf627d;background:var(--accent-hover-bg)}
-.tag-suggestion:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
-.tag-suggestion:disabled{opacity:.5;cursor:default}
-.tag-suggestion-count{color:var(--text-muted);font-size:10px;white-space:nowrap}
-.tag-suggestions-empty{font-size:11px;color:var(--text-muted)}
 .bulk-input{flex:1;min-width:140px;width:120px;min-height:40px;max-height:64px;resize:vertical;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;line-height:1.4}
 .bulk-button{padding:8px 11px!important;white-space:nowrap}
 .bulk-undo{border:1px solid var(--border-button)!important;background:var(--surface)!important;color:var(--accent-text)!important}
@@ -186,8 +177,6 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 <div class="add-row"><textarea id="newTag" rows="2" placeholder="タグを入力（カンマ・改行区切り）"></textarea><button class="primary" id="addTag" type="button">追加</button></div>
 <div class="actions"><span class="status" id="status">変更はまだありません</span><button class="primary" id="save" type="button" disabled>保存</button></div>
 </div>
-<div class="tag-suggestions" id="tagSuggestionsSection">
- <div class="tag-suggestions-heading"><span>タグ候補</span><span id="tagSuggestionTotal">使用枚数</span></div>
  <div class="tag-suggestions-list" id="tagSuggestions" aria-label="タグ候補一覧"></div>
 </div>
 </div></section>
@@ -314,57 +303,7 @@ function updateTagEditorSelection(){
  }
 }
 
-function getTagUsage(){
- const usage=new Map();
- for(const photo of photos){
-  const uniqueTags=new Set((Array.isArray(photo.tags)?photo.tags:[])
-   .filter(tag=>typeof tag==="string")
-   .map(tag=>tag.trim())
-   .filter(Boolean));
-  for(const tag of uniqueTags)usage.set(tag,(usage.get(tag)||0)+1);
- }
- return [...usage.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ja"));
-}
-function insertSuggestedTag(tag){
- const target=selectedPaths.size>0?$("bulkTag"):selected?$("newTag"):null;
- if(!target)return;
- const current=parseTagInput(target.value);
- if(current.includes(tag))return;
- target.value=[...current,tag].join(", ");
- target.focus();
- if(target===$("bulkTag"))updateBulkToolbar();
-}
-function renderTagSuggestions(){
- const box=$("tagSuggestions");
- if(!box)return;
- box.replaceChildren();
- const usage=getTagUsage();
- $("tagSuggestionTotal").textContent=usage.length+"種類";
- if(!usage.length){
-  const empty=document.createElement("span");
-  empty.className="tag-suggestions-empty";
-  empty.textContent="登録済みのタグはありません。";
-  box.append(empty);
-  return;
- }
- for(const [tag,count] of usage){
-  const button=document.createElement("button");
-  button.type="button";
-  button.className="tag-suggestion";
-  button.title=tag+"（"+count+"枚で使用）";
-  button.setAttribute("aria-label",tag+"、"+count+"枚で使用。入力欄に追加");
-  const name=document.createElement("span");
-  name.textContent=tag;
-  const amount=document.createElement("span");
-  amount.className="tag-suggestion-count";
-  amount.textContent=count+"枚";
-  button.append(name,amount);
-  button.addEventListener("click",()=>insertSuggestedTag(tag));
-  box.append(button);
- }
-}
 function renderGallery(){
- renderTagSuggestions();
  const q=$("search").value.normalize("NFKC").toLocaleLowerCase().trim();
  const rows=photos.filter(p=>[p.path,p.fileName,p.folderPath,p.alt,p.title,...p.tags].join(" ").normalize("NFKC").toLocaleLowerCase().includes(q));
  $("count").textContent=rows.length+" / "+photos.length;
