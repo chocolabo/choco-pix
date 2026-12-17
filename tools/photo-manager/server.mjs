@@ -96,9 +96,17 @@ async function addTagToPhotos(body) {
   if (!Array.isArray(body.paths) || body.paths.length < 1 || body.paths.length > 500) {
     throw new Error("Select between 1 and 500 photos.");
   }
-  if (typeof body.tag !== "string") throw new Error("A tag is required.");
-  const tag = body.tag.normalize("NFKC").replace(/\\s+/g, " ").trim();
-  if (!tag || tag.length > 80) throw new Error("Tags must be 1–80 characters.");
+  const inputTags = Array.isArray(body.tags) ? body.tags : (typeof body.tag === "string" ? [body.tag] : []);
+  if (inputTags.length < 1 || inputTags.length > 100 || inputTags.some((tag) => typeof tag !== "string")) {
+    throw new Error("Enter between 1 and 100 tags.");
+  }
+  const tags = [...new Set(inputTags
+    .flatMap((value) => value.normalize("NFKC").split(/[,，、\\r\\n]+/))
+    .map((value) => value.replace(/\\s+/g, " ").trim())
+    .filter(Boolean))];
+  if (!tags.length || tags.length > 100 || tags.some((tag) => tag.length > 80)) {
+    throw new Error("Tags must contain 1–100 items of 1–80 characters.");
+  }
 
   const paths = [...new Set(body.paths.map(safeRelative))];
   const groups = new Map();
@@ -135,21 +143,25 @@ async function addTagToPhotos(body) {
       const currentTags = Array.isArray(old.tags)
         ? [...new Set(old.tags.filter((value) => typeof value === "string").map((value) => value.trim()).filter(Boolean))]
         : [];
-      if (currentTags.includes(tag)) {
+      const addedTags = tags.filter((tag) => !currentTags.includes(tag));
+      if (!addedTags.length) {
         unchangedPaths.push(item.relative);
         continue;
       }
-      const tags = [...currentTags, tag];
+      if (currentTags.length + addedTags.length > 100) {
+        throw new Error("A photo cannot have more than 100 tags: " + item.relative);
+      }
+      const updatedTags = [...currentTags, ...addedTags];
       const afterEntry = {
         alt: Object.hasOwn(old, "alt") ? old.alt : "",
         title: Object.hasOwn(old, "title") ? old.title : "",
         description: Object.hasOwn(old, "description") ? old.description : "",
-        tags,
+        tags: updatedTags,
         ...Object.fromEntries(Object.entries(old).filter(([key]) => !["alt", "title", "description", "tags"].includes(key))),
       };
       group.meta[item.fileName] = afterEntry;
       group.changed = true;
-      updated.push({ path: item.relative, tags });
+      updated.push({ path: item.relative, tags: updatedTags, addedTags });
       undoItems.push({
         metaPath,
         fileName: item.fileName,
@@ -166,7 +178,7 @@ async function addTagToPhotos(body) {
     for (const [metaPath, group] of groups) {
       if (!group.changed) continue;
       const tempPath = metaPath + "." + process.pid + ".tmp";
-      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
+      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\\n", { encoding: "utf8", mode: 0o600 });
       staged.push({ metaPath, tempPath });
     }
     for (const item of staged) {
@@ -179,7 +191,7 @@ async function addTagToPhotos(body) {
 
   const undoToken = undoItems.length ? randomUUID() : null;
   if (undoToken) latestBulkUndo = { token: undoToken, items: undoItems };
-  return { tag, updated, unchangedPaths, undoToken };
+  return { tags, updated, unchangedPaths, undoToken };
 }
 
 async function undoBulkTag(body) {
@@ -305,7 +317,7 @@ const server = http.createServer(async (req, res) => {
       const result = await addTagToPhotos(body);
       json(res, 200, {
         ok: true,
-        tag: result.tag,
+        tags: result.tags,
         updated: result.updated,
         unchangedPaths: result.unchangedPaths,
         updatedCount: result.updated.length,
