@@ -133,6 +133,55 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   });
   assert.equal(crossOriginBulk.status, 403);
 
+  assert.equal(typeof bulkResult.undoToken, "string");
+  const undoResponse = await fetch(BASE + "/api/tags/bulk/undo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ undoToken: bulkResult.undoToken }),
+  });
+  assert.equal(undoResponse.status, 200);
+  const undoResult = await undoResponse.json();
+  assert.equal(undoResult.restoredCount, 1);
+  assert.deepEqual(undoResult.restored, [{ path: "set/photo.webp", tags: ["new", "second"] }]);
+  const restoredMeta = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
+  assert.deepEqual(restoredMeta["photo.webp"].tags, ["new", "second"]);
+  assert.equal(restoredMeta["photo.webp"].alt, "保存しないalt");
+  assert.equal(restoredMeta["photo.webp"].camera, "camera");
+  assert.deepEqual(restoredMeta["photo.webp"].custom, { keep: true });
+  const untouchedMeta = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
+  assert.deepEqual(untouchedMeta["photo-2.webp"].tags, ["bulk"]);
+
+  const repeatedUndoResponse = await fetch(BASE + "/api/tags/bulk/undo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ undoToken: bulkResult.undoToken }),
+  });
+  assert.equal(repeatedUndoResponse.status, 409);
+
+  const conflictBulkResponse = await fetch(BASE + "/api/tags/bulk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tag: "conflict-check" }),
+  });
+  assert.equal(conflictBulkResponse.status, 200);
+  const conflictBulkResult = await conflictBulkResponse.json();
+  assert.equal(conflictBulkResult.updatedCount, 2);
+  const externallyChangedMeta = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
+  externallyChangedMeta["photo-2.webp"].camera = "changed after bulk save";
+  await fs.writeFile(path.join(otherImages, "photos.meta.json"), JSON.stringify(externallyChangedMeta, null, 2) + "\n");
+
+  const conflictUndoResponse = await fetch(BASE + "/api/tags/bulk/undo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ undoToken: conflictBulkResult.undoToken }),
+  });
+  assert.equal(conflictUndoResponse.status, 409);
+  const firstNotPartiallyReverted = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
+  assert.ok(firstNotPartiallyReverted["photo.webp"].tags.includes("conflict-check"));
+  const secondExternalChangePreserved = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
+  assert.ok(secondExternalChangePreserved["photo-2.webp"].tags.includes("conflict-check"));
+  assert.equal(secondExternalChangePreserved["photo-2.webp"].camera, "changed after bulk save");
+
   const traversal = await fetch(BASE + "/api/tags", {
     method: "POST", headers: { "Content-Type": "application/json", Origin: BASE },
     body: JSON.stringify({ path: "../outside.webp", tags: ["bad"] }),
