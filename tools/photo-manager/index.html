@@ -41,6 +41,21 @@ h2{font-size:14px;margin:0}.muted{font-size:12px;color:#968d89}
 .photo-select:focus-visible,.bulk-input:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
 .photo[aria-pressed=true]{border-color:#bf627d;box-shadow:0 0 0 2px #bf627d1a}.photo img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#eee}.photo .name{display:block;padding:8px 9px 9px;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
 .editor{padding:14px 18px 16px;display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}
+.single-photo-editor{display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}
+.single-photo-editor[hidden],.multi-selection[hidden]{display:none}
+.multi-selection{display:flex;flex:1;min-height:0;flex-direction:column;gap:14px;padding:2px 0}
+.multi-selection-summary{display:flex;align-items:flex-start;gap:13px;padding:16px;border:1px solid #ecdde2;border-radius:12px;background:#fff9fb}
+.multi-selection-icon{width:42px;height:42px;flex:0 0 auto;display:grid;place-items:center;border-radius:12px;background:#f3e3e8;color:#9b4e68;font-size:21px;font-weight:700}
+.multi-selection-count{display:block;font-size:16px;line-height:1.4;color:#633d4b}
+.multi-selection-description{margin:5px 0 0;font-size:12px;line-height:1.65;color:#857678}
+.multi-selection-heading{font-size:12px;font-weight:650;color:#5f5653}
+.multi-selection-list{display:flex;flex-direction:column;gap:8px;min-height:0;max-height:min(48vh,380px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.multi-selection-item{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 9px;border:1px solid #f0ebe8;border-radius:10px;background:#fff}
+.multi-selection-item img{width:42px;height:42px;flex:0 0 auto;object-fit:cover;border-radius:7px;background:#f4f1ef}
+.multi-selection-item-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.multi-selection-item-name{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.multi-selection-item-path{font-size:10px;color:#968d89;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.multi-selection-note{margin:auto 0 0;padding:12px 13px;border-radius:9px;background:#f8f6f5;color:#796f6c;font-size:11px;line-height:1.65}
 .preview[hidden]{display:none}.preview{display:block;flex:0 0 auto;width:100%;height:clamp(145px,28vh,210px);min-height:0;aspect-ratio:auto;object-fit:contain;background:#f4f1ef;border-radius:12px;cursor:zoom-in}
 .selected-name{font-size:12px;color:#7c7270;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:8px 0 13px;flex:0 0 auto}
 .tags-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}
@@ -100,11 +115,19 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 </div>
 <div class="gallery" id="gallery"><div class="empty">写真を読み込んでいます…</div></div></section>
 <section class="panel"><div class="panel-head"><h2>Tag editor</h2><span class="muted" id="position">写真を選択してください</span></div><div class="editor">
+<div class="multi-selection" id="multiSelection" hidden>
+ <div class="multi-selection-summary"><div class="multi-selection-icon" aria-hidden="true">▧</div><div><strong class="multi-selection-count" id="multiSelectionCount" aria-live="polite">複数の写真を選択中</strong><p class="multi-selection-description">個別の画像編集ではなく、複数画像の一括操作モードです。選択中の画像を確認してください。</p></div></div>
+ <div class="multi-selection-heading">選択中の写真</div>
+ <div class="multi-selection-list" id="multiSelectionList"></div>
+ <p class="multi-selection-note">タグの一括追加は左側上部の入力欄から行えます。個別編集に戻るには、選択を1枚まで減らしてください。</p>
+</div>
+<div class="single-photo-editor" id="singlePhotoEditor">
 <img class="preview" id="preview" alt="" role="button" tabindex="0" aria-label="クリックして画像を拡大" title="クリックして拡大" hidden>
 <div class="selected-name" id="selectedName">左側から写真を選択してください。</div>
 <div class="tags-heading"><label class="field-label" for="newTag">Tags</label><div class="history-actions"><button class="history-button" id="undo" type="button" disabled title="Ctrl+Z" aria-label="元に戻す">↶ <span>元に戻す</span></button><button class="history-button" id="redo" type="button" disabled title="Ctrl+Y" aria-label="やり直す">↷ <span>やり直す</span></button></div></div><div class="tags" id="tags"></div>
 <div class="add-row"><textarea id="newTag" rows="2" placeholder="タグを入力（カンマ・改行区切り）"></textarea><button class="primary" id="addTag" type="button">追加</button></div>
 <div class="actions"><span class="status" id="status">変更はまだありません</span><button class="primary" id="save" type="button" disabled>保存</button></div>
+</div>
 </div></section>
 </main>
 </div>
@@ -175,6 +198,29 @@ function updateBulkToolbar(){
  }
  $("bulkAdd").textContent=bulkSaving?"保存中…":"選択写真に追加して保存";
 }
+function updateTagEditorSelection(){
+ const count=selectedPaths.size;
+ const isMulti=count>1;
+ $("multiSelection").hidden=!isMulti;
+ $("singlePhotoEditor").hidden=isMulti;
+ if(!isMulti){
+  $("position").textContent=selected?.folderPath||"root";
+  return;
+ }
+ $("position").textContent=count+"枚選択中";
+ $("multiSelectionCount").textContent=count+"枚の写真を選択中";
+ const list=$("multiSelectionList");
+ list.replaceChildren();
+ for(const photo of photos){
+  if(!selectedPaths.has(photo.path))continue;
+  const item=document.createElement("div");item.className="multi-selection-item";
+  const image=document.createElement("img");image.src=photo.thumbnailUrl;image.alt="";image.loading="lazy";
+  const info=document.createElement("div");info.className="multi-selection-item-info";
+  const name=document.createElement("span");name.className="multi-selection-item-name";name.textContent=photo.fileName;
+  const path=document.createElement("span");path.className="multi-selection-item-path";path.textContent=photo.path;
+  info.append(name,path);item.append(image,info);list.append(item);
+ }
+}
 function renderGallery(){
  const q=$("search").value.normalize("NFKC").toLocaleLowerCase().trim();
  const rows=photos.filter(p=>[p.path,p.fileName,p.folderPath,p.alt,p.title,...p.tags].join(" ").normalize("NFKC").toLocaleLowerCase().includes(q));
@@ -186,16 +232,26 @@ function renderGallery(){
   const b=document.createElement("button");b.type="button";b.className="photo";b.setAttribute("aria-pressed",String(selected?.path===photo.path));
   const img=document.createElement("img");img.loading="lazy";img.src=photo.thumbnailUrl;img.alt=photo.alt||photo.fileName;
   const name=document.createElement("span");name.className="name";name.textContent=photo.fileName;
-  b.append(img,name);b.addEventListener("click",()=>selectPhoto(photo.path));
+  b.append(img,name);b.addEventListener("click",()=>{if(selectedPaths.size>1)return;selectPhoto(photo.path)});
   const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.className="photo-select";checkbox.checked=selectedPaths.has(photo.path);checkbox.setAttribute("aria-label",photo.fileName+"を一括タグ追加の対象にする");
   if(checkbox.checked)card.classList.add("is-bulk-selected");
   checkbox.addEventListener("change",()=>{
-   if(checkbox.checked){selectedPaths.add(photo.path);card.classList.add("is-bulk-selected")}
-   else{selectedPaths.delete(photo.path);card.classList.remove("is-bulk-selected")}
+   const wasMulti=selectedPaths.size>1;
+   if(checkbox.checked){
+    if(selectedPaths.size===1&&dirty){
+     checkbox.checked=false;
+     alert("個別編集に未保存の変更があります。保存してから複数画像を選択してください。");
+     return;
+    }
+    selectedPaths.add(photo.path);card.classList.add("is-bulk-selected");
+   }else{selectedPaths.delete(photo.path);card.classList.remove("is-bulk-selected")}
+   if(wasMulti&&selectedPaths.size===1){selectPhoto([...selectedPaths][0]);return}
+   updateTagEditorSelection();
    updateBulkToolbar();
   });
   card.append(b,checkbox);gallery.append(card);
  }
+ updateTagEditorSelection();
  updateBulkToolbar();
 }
 function renderTags(){
