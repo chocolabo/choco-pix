@@ -249,6 +249,9 @@ function updateBulkToolbar(){
  $("bulkAdd").disabled=count===0||!$("bulkTag").value.trim()||bulkSaving||bulkUndoing||dirty;
  $("bulkModeAdd").setAttribute("aria-pressed",String(bulkMode==="add"));
  $("bulkModeRemove").setAttribute("aria-pressed",String(bulkMode==="remove"));
+ $("bulkModeAdd").disabled=bulkSaving||bulkUndoing||dirty;
+ $("bulkModeRemove").disabled=bulkSaving||bulkUndoing||dirty;
+ $("clearSelection").disabled=bulkSaving||bulkUndoing;
  $("bulkUndo").hidden=!bulkUndoToken;
  $("bulkUndo").disabled=!bulkUndoToken||bulkSaving||bulkUndoing||dirty;
  if(dirty){
@@ -262,7 +265,7 @@ function updateBulkToolbar(){
 }
 
 function setBulkMode(mode){
- if(mode!=="add"&&mode!=="remove")return;
+ if((mode!=="add"&&mode!=="remove")||bulkSaving||bulkUndoing||dirty)return;
  if(bulkMode===mode)return;
  bulkMode=mode;
  $("bulkTag").value="";
