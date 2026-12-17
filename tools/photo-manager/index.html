@@ -393,7 +393,7 @@ async function addBulkTag(){
  if(!tags.length)return;
  if(tags.length>100||tags.some(tag=>tag.length>80)){alert("タグは1件につき80文字以内、合計100件まで入力できます。");return}
  const tagLabel=tags.length<=3?"「"+tags.join("」「")+"」":"「"+tags.slice(0,3).join("」「")+"」ほか"+tags.length+"件";
- if(bulkMode==="remove"&&!confirm("選択した"+selectedPaths.size+"枚の写真から、"+tagLabel+"を削除しますか？\\n削除したタグは「一括操作を元に戻す」で復元できます。"))return;
+ if(bulkMode==="remove"&&!confirm("選択した"+selectedPaths.size+"枚の写真から、"+tagLabel+"を削除しますか？\n削除したタグは「一括操作を元に戻す」で復元できます。"))return;
  bulkSaving=true;
  $("bulkStatus").textContent=bulkMode==="add"?"選択した写真にタグを追加しています…":"選択した写真からタグを削除しています…";
  $("bulkStatus").className="bulk-status";
