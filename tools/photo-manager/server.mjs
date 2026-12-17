@@ -57,6 +57,13 @@ async function readBody(req) {
   return JSON.parse(raw || "{}");
 }
 async function saveTags(body) {
+  const fields = {};
+  for (const [key, maxLength] of [["alt", 500], ["title", 200], ["description", 5000]]) {
+    if (Object.hasOwn(body, key)) {
+      if (typeof body[key] !== "string" || body[key].length > maxLength) throw new Error(key + " must be a string of at most " + maxLength + " characters.");
+      fields[key] = body[key].trim();
+    }
+  }
   const relative = safeRelative(body.path);
   const imagePath = resolveImage(relative);
   const stat = await fs.stat(imagePath);
@@ -80,9 +87,9 @@ async function saveTags(body) {
   const fileName = path.basename(relative);
   const old = meta[fileName] && typeof meta[fileName] === "object" && !Array.isArray(meta[fileName]) ? meta[fileName] : {};
   meta[fileName] = {
-    alt: Object.hasOwn(old, "alt") ? old.alt : "",
-    title: Object.hasOwn(old, "title") ? old.title : "",
-    description: Object.hasOwn(old, "description") ? old.description : "",
+    alt: Object.hasOwn(fields, "alt") ? fields.alt : (Object.hasOwn(old, "alt") ? old.alt : ""),
+    title: Object.hasOwn(fields, "title") ? fields.title : (Object.hasOwn(old, "title") ? old.title : ""),
+    description: Object.hasOwn(fields, "description") ? fields.description : (Object.hasOwn(old, "description") ? old.description : ""),
     tags,
     ...Object.fromEntries(Object.entries(old).filter(([key]) => !["alt", "title", "description", "tags"].includes(key))),
   };
@@ -468,7 +475,7 @@ const server = http.createServer(async (req, res) => {
       }
       const body = await readBody(req);
       const tags = await saveTags(body);
-      json(res, 200, { ok: true, tags });
+      json(res, 200, { ok: true, tags, alt: body.alt, title: body.title, description: body.description });
       return;
     }
     if (req.method === "GET" && url.pathname.startsWith("/image/")) {
