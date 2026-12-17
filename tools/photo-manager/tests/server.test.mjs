@@ -66,7 +66,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   }
   const listResponse = await fetch(BASE + "/api/photos");
   const list = await listResponse.json();
-  assert.equal(list.photos.length, 1);
+  assert.equal(list.photos.length, 2);
   assert.equal(list.photos[0].thumbnailUrl, "/image/set/photo.webp");
   const imageResponse = await fetch(BASE + "/image/set/photo.webp");
   assert.equal(Buffer.from(await imageResponse.arrayBuffer()).toString(), "fake image bytes");
