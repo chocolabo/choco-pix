@@ -333,7 +333,7 @@ async function undoBulkTag(body) {
   }
 
   // Validate every target before changing any metadata file.
-  for (const [metaPath, group] of groups) {
+  for (const [, group] of groups) {
     for (const item of group.items) {
       if (!Object.hasOwn(group.meta, item.fileName)
         || JSON.stringify(group.meta[item.fileName]) !== JSON.stringify(item.afterEntry)) {
