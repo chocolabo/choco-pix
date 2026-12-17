@@ -10,6 +10,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const IMAGE_ROOT = path.join(ROOT, "src", "images");
 const DATA_FILE = path.join(ROOT, "src", "data", "photos.generated.json");
 const UI_FILE = path.join(ROOT, "tools", "photo-manager", "index.html");
+const PHOTOSWIPE_DIST = path.join(ROOT, "node_modules", "photoswipe", "dist");
+const PHOTOSWIPE_ASSETS = new Map([
+  ["/vendor/photoswipe.css", ["photoswipe.css", "text/css; charset=utf-8"]],
+  ["/vendor/photoswipe-lightbox.esm.js", ["photoswipe-lightbox.esm.js", "text/javascript; charset=utf-8"]],
+  ["/vendor/photoswipe.esm.js", ["photoswipe.esm.js", "text/javascript; charset=utf-8"]],
+]);
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.PHOTO_MANAGER_PORT || 4317);
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
@@ -89,6 +95,21 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
       res.end(await fs.readFile(UI_FILE, "utf8"));
+      return;
+    }
+
+    if (req.method === "GET" && PHOTOSWIPE_ASSETS.has(url.pathname)) {
+      const [fileName, contentType] = PHOTOSWIPE_ASSETS.get(url.pathname);
+      const assetPath = path.join(PHOTOSWIPE_DIST, fileName);
+      const stat = await fs.stat(assetPath);
+      if (!stat.isFile()) { json(res, 404, { error: "Not found" }); return; }
+      res.writeHead(200, {
+        "Content-Type": contentType,
+        "Content-Length": stat.size,
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+      });
+      createReadStream(assetPath).pipe(res);
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/photos") {
