@@ -11,6 +11,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const IMAGE_ROOT = path.join(ROOT, "src", "images");
 const DATA_FILE = path.join(ROOT, "src", "data", "photos.generated.json");
 const UI_FILE = path.join(ROOT, "tools", "photo-manager", "index.html");
+const FAVICON_FILE = path.join(ROOT, "public", "favicon.svg");
 const PHOTOSWIPE_DIST = path.join(ROOT, "node_modules", "photoswipe", "dist");
 const PHOTOSWIPE_ASSETS = new Map([
   ["/vendor/photoswipe.css", ["photoswipe.css", "text/css; charset=utf-8"]],
@@ -276,6 +277,21 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
       res.end(await fs.readFile(UI_FILE, "utf8"));
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/favicon.svg") {
+      const stat = await fs.stat(FAVICON_FILE);
+      if (!stat.isFile()) { json(res, 404, { error: "Not found" }); return; }
+      res.writeHead(200, {
+        "Content-Type": "image/svg+xml; charset=utf-8",
+        "Content-Length": stat.size,
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+      });
+      const stream = createReadStream(FAVICON_FILE);
+      stream.on("error", () => { if (!res.headersSent) json(res, 404, { error: "Not found" }); else res.destroy(); });
+      stream.pipe(res);
       return;
     }
 
