@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 
-const ROOT = path.resolve(import.meta.dirname, "../..");
+const ROOT = path.resolve(import.meta.dirname, "../../..");
 const PORT = 4400 + Math.floor(Math.random() * 500);
 const BASE = "http://127.0.0.1:" + PORT;
 
@@ -42,8 +42,8 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const listResponse = await fetch(BASE + "/api/photos");
   const list = await listResponse.json();
   assert.equal(list.photos.length, 1);
-  assert.equal(list.photos[0].thumbnailUrl, "/image/set%2Fphoto.webp");
-  const imageResponse = await fetch(BASE + "/image/set%2Fphoto.webp");
+  assert.equal(list.photos[0].thumbnailUrl, "/image/set/photo.webp");
+  const imageResponse = await fetch(BASE + "/image/set/photo.webp");
   assert.equal(Buffer.from(await imageResponse.arrayBuffer()).toString(), "fake image bytes");
 
   const saveResponse = await fetch(BASE + "/api/tags", {
