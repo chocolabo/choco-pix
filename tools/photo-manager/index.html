@@ -29,7 +29,7 @@ h2{font-size:14px;margin:0}.muted{font-size:12px;color:#968d89}
 .bulk-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid #f0ebe8;background:#fffafb;flex:0 0 auto}
 .bulk-toolbar[hidden]{display:none}
 .bulk-count{font-size:12px;font-weight:700;color:#79495a;white-space:nowrap}
-.bulk-input{flex:1;min-width:140px;width:120px;border:1px solid #e4ddda;border-radius:8px;padding:8px 10px;background:#fff;font:inherit;font-size:12px}
+.bulk-input{flex:1;min-width:140px;width:120px;min-height:40px;max-height:64px;resize:vertical;border:1px solid #e4ddda;border-radius:8px;padding:8px 10px;background:#fff;font:inherit;font-size:12px;line-height:1.4}
 .bulk-button{padding:8px 11px!important;white-space:nowrap}
 .bulk-undo{border:1px solid #ddcbd1!important;background:#fff!important;color:#79495a!important}
 .bulk-undo:hover:not(:disabled){background:#f8edf1!important;border-color:#bf627d!important}
@@ -54,7 +54,7 @@ h2{font-size:14px;margin:0}.muted{font-size:12px;color:#968d89}
 .tags{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;max-height:clamp(64px,13vh,108px);min-height:26px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;margin-bottom:10px;flex:0 1 auto}
 .chip{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;background:#f7edf0;color:#804457;border-radius:999px;font-size:12px;max-width:100%}
 .chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0}
-.add-row{display:flex;gap:8px;flex:0 0 auto}.add-row input{min-width:0;flex:1;border:1px solid #e4ddda;border-radius:9px;padding:10px 11px;font:inherit;font-size:13px}
+.add-row{display:flex;gap:8px;flex:0 0 auto}.add-row input,.add-row textarea{min-width:0;flex:1;border:1px solid #e4ddda;border-radius:9px;padding:9px 11px;font:inherit;font-size:13px}.add-row textarea{resize:vertical;min-height:42px;max-height:68px;line-height:1.4}
 button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
 .primary{background:#bf627d;color:white}.primary:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#f1edeb;color:#5f5653}
 .actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid #f0ebe8;flex:0 0 auto;background:#fff}
@@ -92,7 +92,7 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 <section class="panel"><div class="panel-head"><h2>Photos</h2><div class="photo-head-info"><span class="muted" id="count">Loading…</span><span class="photo-select-hint">チェックで複数選択</span></div></div>
 <div class="bulk-toolbar" id="bulkToolbar" hidden>
  <span class="bulk-count" id="bulkCount">0枚選択中</span>
- <input class="bulk-input" id="bulkTag" type="text" maxlength="80" placeholder="追加するタグ">
+ <textarea class="bulk-input" id="bulkTag" rows="2" placeholder="追加するタグ（カンマ・改行区切り）"></textarea>
  <button class="primary bulk-button" id="bulkAdd" type="button" disabled>選択写真に追加して保存</button>
  <button class="secondary bulk-button" id="clearSelection" type="button">選択解除</button>
  <button class="secondary bulk-button bulk-undo" id="bulkUndo" type="button" hidden disabled>↶ 一括追加を元に戻す</button>
@@ -103,7 +103,7 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 <img class="preview" id="preview" alt="" role="button" tabindex="0" aria-label="クリックして画像を拡大" title="クリックして拡大" hidden>
 <div class="selected-name" id="selectedName">左側から写真を選択してください。</div>
 <div class="tags-heading"><label class="field-label" for="newTag">Tags</label><div class="history-actions"><button class="history-button" id="undo" type="button" disabled title="Ctrl+Z" aria-label="元に戻す">↶ <span>元に戻す</span></button><button class="history-button" id="redo" type="button" disabled title="Ctrl+Y" aria-label="やり直す">↷ <span>やり直す</span></button></div></div><div class="tags" id="tags"></div>
-<div class="add-row"><input id="newTag" type="text" maxlength="80" placeholder="タグを入力"><button class="primary" id="addTag" type="button">追加</button></div>
+<div class="add-row"><textarea id="newTag" rows="2" placeholder="タグを入力（カンマ・改行区切り）"></textarea><button class="primary" id="addTag" type="button">追加</button></div>
 <div class="actions"><span class="status" id="status">変更はまだありません</span><button class="primary" id="save" type="button" disabled>保存</button></div>
 </div></section>
 </main>
@@ -117,6 +117,9 @@ const selectedPaths=new Set();
 let bulkSaving=false,bulkUndoing=false,bulkUndoToken=null;
 const setStatus=(text,kind="")=>{$("status").textContent=text;$("status").className="status "+kind;$("save").disabled=!dirty};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function parseTagInput(value){
+ return [...new Set(value.normalize("NFKC").split(/[,，、\\r\\n]+/).map(tag=>tag.replace(/\\s+/g," ").trim()).filter(Boolean))];
+}
 function markDirty(){dirty=!same(workingTags,savedTags);setStatus(dirty?"未保存の変更があります":"変更はまだありません",dirty?"dirty":"");updateBulkToolbar()}
 function updateHistoryButtons(){
  $("undo").disabled=historyIndex<=0;
@@ -212,10 +215,20 @@ function selectPhoto(path){
  renderTags();markDirty();renderGallery();$("newTag").value="";
 }
 function addTag(){
- if(!selected)return;const tag=$("newTag").value.normalize("NFKC").replace(/\s+/g," ").trim();
- if(!tag)return;if(tag.length>80)return alert("タグは80文字以内で入力してください。");
- if(workingTags.includes(tag))return;
- applyTagChange([...workingTags,tag]);$("newTag").value="";$("newTag").focus();
+ if(!selected)return;
+ const tags=parseTagInput($("newTag").value);
+ if(!tags.length)return;
+ if(tags.some(tag=>tag.length>80))return alert("タグは1件につき80文字以内で入力してください。");
+ const additions=tags.filter(tag=>!workingTags.includes(tag));
+ if(!additions.length){
+  setStatus("入力したタグはすべて登録済みです",dirty?"dirty":"");
+  return;
+ }
+ if(workingTags.length+additions.length>100)return alert("1枚の写真に登録できるタグは100件までです。");
+ applyTagChange([...workingTags,...additions]);
+ $("newTag").value="";
+ $("newTag").focus();
+ setStatus(additions.length+"件のタグを追加しました。保存してください。","dirty");
 }
 $("addTag").addEventListener("click",addTag);$("newTag").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addTag()}});
 $("undo").addEventListener("click",undoTagChange);
@@ -245,9 +258,9 @@ async function addBulkTag(){
   $("bulkStatus").className="bulk-status error";
   return;
  }
- const tag=$("bulkTag").value.normalize("NFKC").replace(/\s+/g," ").trim();
- if(!tag)return;
- if(tag.length>80){alert("タグは80文字以内で入力してください。");return}
+ const tags=parseTagInput($("bulkTag").value);
+ if(!tags.length)return;
+ if(tags.length>100||tags.some(tag=>tag.length>80)){alert("タグは1件につき80文字以内、合計100件まで入力できます。");return}
  bulkSaving=true;
  $("bulkStatus").textContent="選択した写真にタグを追加しています…";
  $("bulkStatus").className="bulk-status";
@@ -256,11 +269,11 @@ async function addBulkTag(){
   const response=await fetch("/api/tags/bulk",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({paths:[...selectedPaths],tag})
+   body:JSON.stringify({paths:[...selectedPaths],tags})
   });
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||"一括追加に失敗しました");
-  if(result.updatedCount>0)bulkUndoToken=result.undoToken;
+  bulkUndoToken=result.undoToken||null;
   const updatedByPath=new Map(result.updated.map(item=>[item.path,item.tags]));
   photos.forEach(photo=>{
    if(updatedByPath.has(photo.path))photo.tags=[...updatedByPath.get(photo.path)];
@@ -274,9 +287,10 @@ async function addBulkTag(){
    markDirty();
   }
   renderGallery();
+  const tagLabel=tags.length<=3?"「"+tags.join("」「")+"」": "「"+tags.slice(0,3).join("」「")+"」ほか"+tags.length+"件";
   const message=result.updatedCount
-   ?"「"+tag+"」を"+result.updatedCount+"枚に追加しました。"+(result.unchangedCount?" "+result.unchangedCount+"枚は追加済みです。":"")+" 「元に戻す」ボタンで取り消せます。"
-   :"選択した写真には、すべて「"+tag+"」が追加済みです。";
+   ?tagLabel+"を"+result.updatedCount+"枚に追加しました。"+(result.unchangedCount?" "+result.unchangedCount+"枚はすべて追加済みです。":"")+" 「元に戻す」ボタンで取り消せます。"
+   :"選択した写真には、入力したタグはすべて追加済みです。";
   $("bulkStatus").textContent=message;
   $("bulkStatus").className="bulk-status";
   $("bulkTag").value="";
