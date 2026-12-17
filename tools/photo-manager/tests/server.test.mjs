@@ -91,26 +91,28 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const bulkResponse = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: BASE },
-    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tag: "bulk" }),
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["bulk", "travel", "landscape"] }),
   });
   assert.equal(bulkResponse.status, 200);
   const bulkResult = await bulkResponse.json();
-  assert.equal(bulkResult.updatedCount, 1);
-  assert.equal(bulkResult.unchangedCount, 1);
-  assert.deepEqual(bulkResult.updated[0], { path: "set/photo.webp", tags: ["new", "second", "bulk"] });
+  assert.equal(bulkResult.updatedCount, 2);
+  assert.equal(bulkResult.unchangedCount, 0);
+  assert.deepEqual(bulkResult.tags, ["bulk", "travel", "landscape"]);
+  assert.deepEqual(bulkResult.updated[0], { path: "set/photo.webp", tags: ["new", "second", "bulk", "travel", "landscape"], addedTags: ["bulk", "travel", "landscape"] });
+  assert.deepEqual(bulkResult.updated[1], { path: "other/photo-2.webp", tags: ["bulk", "travel", "landscape"], addedTags: ["travel", "landscape"] });
   const updatedMeta = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
   assert.equal(updatedMeta["photo.webp"].alt, "保存しないalt");
   assert.equal(updatedMeta["photo.webp"].camera, "camera");
   assert.deepEqual(updatedMeta["photo.webp"].custom, { keep: true });
-  assert.deepEqual(updatedMeta["photo.webp"].tags, ["new", "second", "bulk"]);
+  assert.deepEqual(updatedMeta["photo.webp"].tags, ["new", "second", "bulk", "travel", "landscape"]);
   const unchangedMeta = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
   assert.equal(unchangedMeta["photo-2.webp"].alt, "2枚目のalt");
-  assert.deepEqual(unchangedMeta["photo-2.webp"].tags, ["bulk"]);
+  assert.deepEqual(unchangedMeta["photo-2.webp"].tags, ["bulk", "travel", "landscape"]);
 
   const repeatedBulkResponse = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: BASE },
-    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tag: "bulk" }),
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["bulk", "travel", "landscape"] }),
   });
   assert.equal(repeatedBulkResponse.status, 200);
   const repeatedBulkResult = await repeatedBulkResponse.json();
@@ -124,7 +126,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   });
   assert.equal(invalidBulkResponse.status, 400);
   const afterInvalidBulk = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
-  assert.deepEqual(afterInvalidBulk["photo.webp"].tags, ["new", "second", "bulk"]);
+  assert.deepEqual(afterInvalidBulk["photo.webp"].tags, ["new", "second", "bulk", "travel", "landscape"]);
 
   const crossOriginBulk = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
@@ -161,7 +163,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const conflictBulkResponse = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: BASE },
-    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tag: "conflict-check" }),
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["conflict-check", "nature"] }),
   });
   assert.equal(conflictBulkResponse.status, 200);
   const conflictBulkResult = await conflictBulkResponse.json();
@@ -178,8 +180,10 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   assert.equal(conflictUndoResponse.status, 409);
   const firstNotPartiallyReverted = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
   assert.ok(firstNotPartiallyReverted["photo.webp"].tags.includes("conflict-check"));
+  assert.ok(firstNotPartiallyReverted["photo.webp"].tags.includes("nature"));
   const secondExternalChangePreserved = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
   assert.ok(secondExternalChangePreserved["photo-2.webp"].tags.includes("conflict-check"));
+  assert.ok(secondExternalChangePreserved["photo-2.webp"].tags.includes("nature"));
   assert.equal(secondExternalChangePreserved["photo-2.webp"].camera, "changed after bulk save");
 
   const traversal = await fetch(BASE + "/api/tags", {
