@@ -56,6 +56,8 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const pageHtml = await page.text();
   assert.ok(pageHtml.includes("Photo Manager | Choco Pix"), "manager HTML should be served");
   assert.ok(pageHtml.includes('<link rel="icon" type="image/svg+xml" href="/favicon.svg">'), "manager should use the public-site favicon");
+  assert.ok(pageHtml.includes('<img class="brand-icon" src="/favicon.svg" alt="" width="38" height="38">'), "manager header should reuse the public-site favicon");
+  assert.ok(!pageHtml.includes('<div class="mark">CP</div>'), "old text brand mark should be removed");
   assert.ok(pageHtml.includes('id="themeToggle"'), "theme toggle should be available");
   assert.ok(pageHtml.includes('class="theme-icon theme-icon--moon"'), "theme toggle should use the Lucide moon icon");
   assert.ok(pageHtml.includes('class="theme-icon theme-icon--sun"'), "theme toggle should use the Lucide sun icon");
