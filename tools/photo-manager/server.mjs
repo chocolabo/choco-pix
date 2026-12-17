@@ -190,7 +190,7 @@ async function addTagToPhotos(body) {
   }
 
   const undoToken = undoItems.length ? randomUUID() : null;
-  latestBulkUndo = undoToken ? { token: undoToken, items: undoItems } : null;
+  if (undoToken) latestBulkUndo = { token: undoToken, items: undoItems };
   return { tags, updated, unchangedPaths, undoToken };
 }
 
