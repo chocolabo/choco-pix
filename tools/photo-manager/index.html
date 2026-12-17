@@ -27,10 +27,12 @@ h2{font-size:14px;margin:0}.muted{font-size:12px;color:#968d89}
 .selected-name{font-size:12px;color:#7c7270;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:8px 0 13px;flex:0 0 auto}
 .tags-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}
 .field-label{font-size:12px;font-weight:650;display:block;margin:0;flex:0 0 auto}
-.history-actions{display:flex;align-items:center;gap:6px}
-.history-button{border:1px solid #e8dfdc;border-radius:7px;padding:5px 8px;background:#fff;color:#746a67;font:inherit;font-size:10px;cursor:pointer;white-space:nowrap}
-.history-button:hover:not(:disabled){background:#f8f1f3;border-color:#d8b5c0;color:#804457}
-.history-button:disabled{opacity:.38;cursor:not-allowed}
+.history-actions{display:flex;align-items:center;gap:7px}
+.history-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;border:1px solid #ddcbd1;border-radius:8px;padding:7px 11px;background:#fff;color:#79495a;font:inherit;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.history-button:hover:not(:disabled){background:#f8edf1;border-color:#bf627d;color:#71394d}
+.history-button:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
+.history-button:disabled{background:#f8f6f5;border-color:#ece7e5;color:#a69c98;opacity:1;cursor:not-allowed}
+@media(max-width:420px){.history-actions{gap:5px}.history-button{min-height:30px;padding:6px 8px;font-size:10px}}
 .tags{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;max-height:clamp(64px,13vh,108px);min-height:26px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;margin-bottom:10px;flex:0 1 auto}
 .chip{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;background:#f7edf0;color:#804457;border-radius:999px;font-size:12px;max-width:100%}
 .chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0}
@@ -79,7 +81,7 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 <section class="panel"><div class="panel-head"><h2>Tag editor</h2><span class="muted" id="position">写真を選択してください</span></div><div class="editor">
 <img class="preview" id="preview" alt="" role="button" tabindex="0" aria-label="クリックして画像を拡大" title="クリックして拡大" hidden>
 <div class="selected-name" id="selectedName">左側から写真を選択してください。</div>
-<div class="tags-heading"><label class="field-label" for="newTag">Tags</label><div class="history-actions"><button class="history-button" id="undo" type="button" disabled title="Ctrl+Z">元に戻す</button><button class="history-button" id="redo" type="button" disabled title="Ctrl+Y">やり直す</button></div></div><div class="tags" id="tags"></div>
+<div class="tags-heading"><label class="field-label" for="newTag">Tags</label><div class="history-actions"><button class="history-button" id="undo" type="button" disabled title="Ctrl+Z" aria-label="元に戻す">↶ <span>元に戻す</span></button><button class="history-button" id="redo" type="button" disabled title="Ctrl+Y" aria-label="やり直す">↷ <span>やり直す</span></button></div></div><div class="tags" id="tags"></div>
 <div class="add-row"><input id="newTag" type="text" maxlength="80" placeholder="タグを入力"><button class="primary" id="addTag" type="button">追加</button></div>
 <div class="actions"><span class="status" id="status">変更はまだありません</span><button class="primary" id="save" type="button" disabled>保存</button></div>
 </div></section>
