@@ -19,14 +19,13 @@ const json = (res, status, data) => {
   res.end(JSON.stringify(data));
 };
 const safeRelative = (value) => {
-  if (typeof value !== "string" || !value || value.includes("\\") || value.startsWith("/") || value.split("/").some((p) => !p || p === "." || p === "..")) {
+  if (typeof value !== "string" || !value || value.includes("\\") || value.startsWith("/") || value.split("/").some((part) => !part || part === "." || part === "..")) {
     throw new Error("Invalid relative image path.");
   }
   return value;
 };
 const resolveImage = (relative) => {
-  const safe = safeRelative(relative);
-  const full = path.resolve(IMAGE_ROOT, safe);
+  const full = path.resolve(IMAGE_ROOT, safeRelative(relative));
   if (!full.startsWith(IMAGE_ROOT + path.sep)) throw new Error("Path is outside the image directory.");
   if (!IMAGE_EXTENSIONS.has(path.extname(full).toLowerCase())) throw new Error("Unsupported image type.");
   return full;
@@ -35,7 +34,7 @@ async function listPhotos() {
   let photos;
   try { photos = JSON.parse(await fs.readFile(DATA_FILE, "utf8")); }
   catch (error) {
-    if (error.code === "ENOENT") throw new Error("写真情報がありません。先に npm run photos:generate を実行してください。");
+    if (error.code === "ENOENT") throw new Error("写真情報がありません。npm run manager を再実行してください。");
     throw error;
   }
   return photos.map((photo) => ({ ...photo, thumbnailUrl: "/image/" + encodeURIComponent(photo.path).replaceAll("%2F", "/") }));
@@ -61,9 +60,7 @@ async function saveTags(body) {
     return value;
   }))];
 
-  const folder = path.dirname(imagePath);
-  const fileName = path.basename(relative);
-  const metaPath = path.join(folder, "photos.meta.json");
+  const metaPath = path.join(path.dirname(imagePath), "photos.meta.json");
   let meta = {};
   try {
     meta = JSON.parse(await fs.readFile(metaPath, "utf8"));
@@ -71,6 +68,7 @@ async function saveTags(body) {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
+  const fileName = path.basename(relative);
   const old = meta[fileName] && typeof meta[fileName] === "object" && !Array.isArray(meta[fileName]) ? meta[fileName] : {};
   meta[fileName] = {
     alt: Object.hasOwn(old, "alt") ? old.alt : "",
@@ -79,9 +77,9 @@ async function saveTags(body) {
     tags,
     ...Object.fromEntries(Object.entries(old).filter(([key]) => !["alt", "title", "description", "tags"].includes(key))),
   };
-  const temp = metaPath + ".tmp";
-  await fs.writeFile(temp, JSON.stringify(meta, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
-  await fs.rename(temp, metaPath);
+  const tempPath = metaPath + ".tmp";
+  await fs.writeFile(tempPath, JSON.stringify(meta, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
+  await fs.rename(tempPath, metaPath);
   return tags;
 }
 
@@ -98,6 +96,10 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/tags") {
+      if (req.headers.origin && req.headers.origin !== "http://" + HOST + ":" + PORT) {
+        json(res, 403, { error: "Cross-origin requests are not allowed." });
+        return;
+      }
       const body = await readBody(req);
       const tags = await saveTags(body);
       json(res, 200, { ok: true, tags });
@@ -107,7 +109,7 @@ const server = http.createServer(async (req, res) => {
       const relative = decodeURIComponent(url.pathname.slice("/image/".length));
       const full = resolveImage(relative);
       const stat = await fs.stat(full);
-      if (!stat.isFile()) return json(res, 404, { error: "Not found" });
+      if (!stat.isFile()) { json(res, 404, { error: "Not found" }); return; }
       const type = ({ ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif" })[path.extname(full).toLowerCase()];
       res.writeHead(200, { "Content-Type": type, "Content-Length": stat.size, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
       const stream = createReadStream(full);
