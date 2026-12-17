@@ -25,7 +25,7 @@ h2{font-size:14px;margin:0}.muted{font-size:12px;color:#968d89}
 .editor{padding:14px 18px 16px;display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}
 .preview[hidden]{display:none}.preview{display:block;flex:0 0 auto;width:100%;height:clamp(145px,28vh,210px);min-height:0;aspect-ratio:auto;object-fit:contain;background:#f4f1ef;border-radius:12px;cursor:zoom-in}
 .selected-name{font-size:12px;color:#7c7270;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:8px 0 13px;flex:0 0 auto}
-.field-label{font-size:12px;font-weight:650;display:block;margin:0 0 8px;flex:0 0 auto}
+.tags-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}\n.field-label{font-size:12px;font-weight:650;display:block;margin:0;flex:0 0 auto}\n.history-actions{display:flex;align-items:center;gap:6px}\n.history-button{border:1px solid #e8dfdc;border-radius:7px;padding:5px 8px;background:#fff;color:#746a67;font:inherit;font-size:10px;cursor:pointer;white-space:nowrap}\n.history-button:hover:not(:disabled){background:#f8f1f3;border-color:#d8b5c0;color:#804457}\n.history-button:disabled{opacity:.38;cursor:not-allowed}
 .tags{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;max-height:clamp(64px,13vh,108px);min-height:26px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;margin-bottom:10px;flex:0 1 auto}
 .chip{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;background:#f7edf0;color:#804457;border-radius:999px;font-size:12px;max-width:100%}
 .chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0}
@@ -74,7 +74,7 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 <section class="panel"><div class="panel-head"><h2>Tag editor</h2><span class="muted" id="position">写真を選択してください</span></div><div class="editor">
 <img class="preview" id="preview" alt="" role="button" tabindex="0" aria-label="クリックして画像を拡大" title="クリックして拡大" hidden>
 <div class="selected-name" id="selectedName">左側から写真を選択してください。</div>
-<label class="field-label" for="newTag">Tags</label><div class="tags" id="tags"></div>
+<div class="tags-heading"><label class="field-label" for="newTag">Tags</label><div class="history-actions"><button class="history-button" id="undo" type="button" disabled title="Ctrl+Z">元に戻す</button><button class="history-button" id="redo" type="button" disabled title="Ctrl+Y">やり直す</button></div></div><div class="tags" id="tags"></div>
 <div class="add-row"><input id="newTag" type="text" maxlength="80" placeholder="タグを入力"><button class="primary" id="addTag" type="button">追加</button></div>
 <div class="actions"><span class="status" id="status">変更はまだありません</span><button class="primary" id="save" type="button" disabled>保存</button></div>
 </div></section>
@@ -86,10 +86,47 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 </div>
 <script>
 const $=(id)=>document.getElementById(id);
-let photos=[],selected=null,workingTags=[],savedTags=[],dirty=false;
+let photos=[],selected=null,workingTags=[],savedTags=[],dirty=false,tagHistory=[],historyIndex=-1;
 const setStatus=(text,kind="")=>{$("status").textContent=text;$("status").className="status "+kind;$("save").disabled=!dirty};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function markDirty(){dirty=!same(workingTags,savedTags);setStatus(dirty?"未保存の変更があります":"変更はまだありません",dirty?"dirty":"")}
+function updateHistoryButtons(){
+ $("undo").disabled=historyIndex<=0;
+ $("redo").disabled=historyIndex<0||historyIndex>=tagHistory.length-1;
+}
+function resetTagHistory(tags){
+ tagHistory=[[...tags]];
+ historyIndex=0;
+ updateHistoryButtons();
+}
+function applyTagChange(tags){
+ const next=[...tags];
+ if(same(next,workingTags))return;
+ tagHistory=tagHistory.slice(0,historyIndex+1);
+ tagHistory.push(next);
+ if(tagHistory.length>100)tagHistory.shift();
+ historyIndex=tagHistory.length-1;
+ workingTags=next;
+ renderTags();
+ markDirty();
+ updateHistoryButtons();
+}
+function undoTagChange(){
+ if(historyIndex<=0)return;
+ historyIndex--;
+ workingTags=[...tagHistory[historyIndex]];
+ renderTags();
+ markDirty();
+ updateHistoryButtons();
+}
+function redoTagChange(){
+ if(historyIndex<0||historyIndex>=tagHistory.length-1)return;
+ historyIndex++;
+ workingTags=[...tagHistory[historyIndex]];
+ renderTags();
+ markDirty();
+ updateHistoryButtons();
+}
 function renderGallery(){
  const q=$("search").value.normalize("NFKC").toLocaleLowerCase().trim();
  const rows=photos.filter(p=>[p.path,p.fileName,p.folderPath,p.alt,p.title,...p.tags].join(" ").normalize("NFKC").toLocaleLowerCase().includes(q));
@@ -108,13 +145,13 @@ function renderTags(){
  workingTags.forEach((tag,index)=>{
   const chip=document.createElement("span");chip.className="chip";chip.append(document.createTextNode(tag));
   const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label",tag+"を削除");
-  remove.addEventListener("click",()=>{workingTags.splice(index,1);renderTags();markDirty()});chip.append(remove);box.append(chip);
+  remove.addEventListener("click",()=>applyTagChange(workingTags.filter((_,tagIndex)=>tagIndex!==index)));chip.append(remove);box.append(chip);
  });
  if(!workingTags.length){const n=document.createElement("span");n.className="muted";n.textContent="タグはありません";box.append(n)}
 }
 function selectPhoto(path){
  if(dirty&&!confirm("未保存の変更があります。破棄して別の写真を開きますか？"))return;
- selected=photos.find(p=>p.path===path);workingTags=[...selected.tags];savedTags=[...selected.tags];
+ selected=photos.find(p=>p.path===path);workingTags=[...selected.tags];savedTags=[...selected.tags];resetTagHistory(workingTags);
  $("preview").hidden=false;$("preview").src=selected.thumbnailUrl;$("preview").alt=selected.alt||selected.fileName;
  $("selectedName").textContent=selected.path;$("position").textContent=selected.folderPath||"root";
  renderTags();markDirty();renderGallery();$("newTag").value="";
@@ -123,9 +160,20 @@ function addTag(){
  if(!selected)return;const tag=$("newTag").value.normalize("NFKC").replace(/\s+/g," ").trim();
  if(!tag)return;if(tag.length>80)return alert("タグは80文字以内で入力してください。");
  if(workingTags.includes(tag))return;
- workingTags.push(tag);$("newTag").value="";renderTags();markDirty();$("newTag").focus();
+ applyTagChange([...workingTags,tag]);$("newTag").value="";$("newTag").focus();
 }
 $("addTag").addEventListener("click",addTag);$("newTag").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addTag()}});
+$("undo").addEventListener("click",undoTagChange);
+$("redo").addEventListener("click",redoTagChange);
+document.addEventListener("keydown",event=>{
+ const target=event.target;
+ const isEditing=target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName));
+ if(isEditing||!(event.ctrlKey||event.metaKey))return;
+ const key=event.key.toLowerCase();
+ if(key==="z"&&event.shiftKey){event.preventDefault();redoTagChange()}
+ else if(key==="z"){event.preventDefault();undoTagChange()}
+ else if(key==="y"){event.preventDefault();redoTagChange()}
+});
 $("search").addEventListener("input",renderGallery);
 $("save").addEventListener("click",async()=>{
  if(!selected||!dirty)return;
