@@ -14,9 +14,14 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const images = path.join(temp, "src", "images", "set");
   const dataDir = path.join(temp, "src", "data");
   const uiDir = path.join(temp, "tools", "photo-manager");
+  const photoSwipeDist = path.join(temp, "node_modules", "photoswipe", "dist");
   await fs.mkdir(images, { recursive: true });
   await fs.mkdir(dataDir, { recursive: true });
   await fs.mkdir(uiDir, { recursive: true });
+  await fs.mkdir(photoSwipeDist, { recursive: true });
+  await fs.writeFile(path.join(photoSwipeDist, "photoswipe.css"), "/* PhotoSwipe test CSS */");
+  await fs.writeFile(path.join(photoSwipeDist, "photoswipe-lightbox.esm.js"), "export default class PhotoSwipeLightbox {}");
+  await fs.writeFile(path.join(photoSwipeDist, "photoswipe.esm.js"), "export default class PhotoSwipe {}");
   const imageBytes = Buffer.from("fake image bytes");
   await fs.writeFile(path.join(images, "photo.webp"), imageBytes);
   await fs.writeFile(path.join(dataDir, "photos.generated.json"), JSON.stringify([
@@ -38,7 +43,19 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   }
   assert.equal(ready, true, "server should start");
   const page = await fetch(BASE);
-  assert.match(await page.text(), /Photo Manager test/);
+  const pageHtml = await page.text();
+  assert.match(pageHtml, /Photo Manager test/);
+  assert.match(pageHtml, /PhotoSwipeLightbox/);
+  for (const [asset, expectedType] of [
+    ["/vendor/photoswipe.css", "text/css"],
+    ["/vendor/photoswipe-lightbox.esm.js", "text/javascript"],
+    ["/vendor/photoswipe.esm.js", "text/javascript"],
+  ]) {
+    const assetResponse = await fetch(BASE + asset);
+    assert.equal(assetResponse.status, 200);
+    assert.match(assetResponse.headers.get("content-type"), new RegExp(expectedType));
+    assert.ok((await assetResponse.text()).length > 0);
+  }
   const listResponse = await fetch(BASE + "/api/photos");
   const list = await listResponse.json();
   assert.equal(list.photos.length, 1);
