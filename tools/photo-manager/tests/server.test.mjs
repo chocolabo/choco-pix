@@ -93,7 +93,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const bulkResponse = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: BASE },
-    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["bulk, travel", "landscape\nsunset"] }),
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["bulk, travel", "landscape\nsunset", "travel"] }),
   });
   assert.equal(bulkResponse.status, 200);
   const bulkResult = await bulkResponse.json();
