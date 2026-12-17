@@ -102,7 +102,7 @@ async function init(){
  try{const response=await fetch("/api/photos");const data=await response.json();if(!response.ok)throw new Error(data.error||"読み込みに失敗しました");photos=data.photos;
   if(!photos.length){$("gallery").innerHTML='<div class="empty">写真が見つかりません。</div>';$("count").textContent="0 photos";return}
   renderGallery();selectPhoto(photos[0].path);
- }catch(error){$("gallery").innerHTML="";const e=document.createElement("div");e.className="empty";e.textContent=error.message;$("gallery").append(e);$("count").textContent="Error"}
+ }catch(error){$("gallery").replaceChildren();const e=document.createElement("div");e.className="empty";e.textContent=error.message;$("gallery").append(e);$("count").textContent="Error"}
 }
 init();
 </script>

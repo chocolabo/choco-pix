@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs/promises";
+import { createReadStream } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import http from "node:http";
@@ -8,6 +9,7 @@ import { URL } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const IMAGE_ROOT = path.join(ROOT, "src", "images");
 const DATA_FILE = path.join(ROOT, "src", "data", "photos.generated.json");
+const UI_FILE = path.join(ROOT, "tools", "photo-manager", "index.html");
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.PHOTO_MANAGER_PORT || 4317);
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
@@ -48,7 +50,9 @@ async function readBody(req) {
 }
 async function saveTags(body) {
   const relative = safeRelative(body.path);
-  resolveImage(relative);
+  const imagePath = resolveImage(relative);
+  const stat = await fs.stat(imagePath);
+  if (!stat.isFile()) throw new Error("Image not found.");
   if (!Array.isArray(body.tags) || body.tags.length > 100) throw new Error("Invalid tags.");
   const tags = [...new Set(body.tags.map((tag) => {
     if (typeof tag !== "string") throw new Error("Tags must be strings.");
@@ -57,7 +61,7 @@ async function saveTags(body) {
     return value;
   }))];
 
-  const folder = path.dirname(resolveImage(relative));
+  const folder = path.dirname(imagePath);
   const fileName = path.basename(relative);
   const metaPath = path.join(folder, "photos.meta.json");
   let meta = {};
@@ -84,6 +88,11 @@ async function saveTags(body) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://" + HOST + ":" + PORT);
+    if (req.method === "GET" && url.pathname === "/") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(await fs.readFile(UI_FILE, "utf8"));
+      return;
+    }
     if (req.method === "GET" && url.pathname === "/api/photos") {
       json(res, 200, { photos: await listPhotos() });
       return;
@@ -101,12 +110,9 @@ const server = http.createServer(async (req, res) => {
       if (!stat.isFile()) return json(res, 404, { error: "Not found" });
       const type = ({ ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif" })[path.extname(full).toLowerCase()];
       res.writeHead(200, { "Content-Type": type, "Content-Length": stat.size, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
-      await new Promise((resolve, reject) => {
-        const stream = (awaitImport => awaitImport)(null);
-        void stream;
-        const fsStream = import("node:fs").then(({ createReadStream }) => createReadStream(full));
-        fsStream.then((s) => { s.on("error", reject); s.on("end", resolve); s.pipe(res); }, reject);
-      });
+      const stream = createReadStream(full);
+      stream.on("error", () => { if (!res.headersSent) json(res, 404, { error: "Not found" }); else res.destroy(); });
+      stream.pipe(res);
       return;
     }
     json(res, 404, { error: "Not found" });

@@ -15,12 +15,6 @@ npm run manager
 
 ポートを変更する場合：
 
-```bash
-PHOTO_MANAGER_PORT=4320 npm run manager
-```
-
-Windows PowerShell：
-
 ```powershell
 $env:PHOTO_MANAGER_PORT = "4320"
 npm run manager
