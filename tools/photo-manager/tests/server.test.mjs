@@ -53,6 +53,9 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const pageHtml = await page.text();
   assert.match(pageHtml, /Photo Manager test/);
   assert.match(pageHtml, /PhotoSwipeLightbox/);
+  assert.ok(pageHtml.includes('id="bulkToolbar"'), "bulk tag toolbar should be present");
+  assert.ok(pageHtml.includes('id="bulkAdd"'), "bulk tag action should be present");
+  assert.ok(pageHtml.includes("チェックで複数選択"), "gallery should explain how to select multiple photos");
   assert.ok(pageHtml.includes("photoSwipe.loadAndOpen(0,[{"), "PhotoSwipe must receive the slide array as its second argument");
   for (const [asset, expectedType] of [
     ["/vendor/photoswipe.css", "text/css"],
