@@ -69,6 +69,10 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   assert.match(pageHtml, /PhotoSwipeLightbox/);
   assert.ok(pageHtml.includes('id="bulkToolbar"'), "bulk tag toolbar should be present");
   assert.ok(pageHtml.includes('id="bulkAdd"'), "bulk tag action should be present");
+  assert.ok(pageHtml.includes('id="bulkModeAdd"'), "bulk add mode should be available");
+  assert.ok(pageHtml.includes('id="bulkModeRemove"'), "bulk remove mode should be available");
+  assert.ok(pageHtml.includes('/api/tags/bulk/remove'), "bulk remove UI should call the removal endpoint");
+  assert.ok(pageHtml.includes("選択した") && pageHtml.includes("削除しますか？"), "bulk removal should require confirmation");
   assert.ok(pageHtml.includes("photo-select"), "photo cards should expose multi-select checkboxes");
   assert.ok(pageHtml.includes('id="multiSelection"'), "tag editor should have a multi-photo selection view");
   assert.ok(pageHtml.includes('id="multiSelectionList"'), "multi-photo view should list selected photos");
@@ -187,6 +191,77 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
     body: JSON.stringify({ undoToken: bulkResult.undoToken }),
   });
   assert.equal(repeatedUndoResponse.status, 409);
+
+  const bulkRemoveResponse = await fetch(BASE + "/api/tags/bulk/remove", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["new, bulk", "not-present"] }),
+  });
+  assert.equal(bulkRemoveResponse.status, 200);
+  const bulkRemoveResult = await bulkRemoveResponse.json();
+  assert.equal(bulkRemoveResult.updatedCount, 2);
+  assert.equal(bulkRemoveResult.unchangedCount, 0);
+  assert.deepEqual(bulkRemoveResult.tags, ["new", "bulk", "not-present"]);
+  assert.deepEqual(bulkRemoveResult.updated, [
+    { path: "set/photo.webp", tags: ["second"], removedTags: ["new"] },
+    { path: "other/photo-2.webp", tags: [], removedTags: ["bulk"] },
+  ]);
+  const removedFirstMeta = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
+  assert.deepEqual(removedFirstMeta["photo.webp"].tags, ["second"]);
+  assert.equal(removedFirstMeta["photo.webp"].alt, "保存しないalt");
+  assert.equal(removedFirstMeta["photo.webp"].camera, "camera");
+  assert.deepEqual(removedFirstMeta["photo.webp"].custom, { keep: true });
+  const removedSecondMeta = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
+  assert.deepEqual(removedSecondMeta["photo-2.webp"].tags, []);
+  assert.equal(removedSecondMeta["photo-2.webp"].alt, "2枚目のalt");
+
+  const noMatchRemoveResponse = await fetch(BASE + "/api/tags/bulk/remove", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["missing"] }),
+  });
+  assert.equal(noMatchRemoveResponse.status, 200);
+  const noMatchRemoveResult = await noMatchRemoveResponse.json();
+  assert.equal(noMatchRemoveResult.updatedCount, 0);
+  assert.equal(noMatchRemoveResult.unchangedCount, 2);
+  assert.equal(noMatchRemoveResult.undoToken, null);
+
+  const undoRemoveResponse = await fetch(BASE + "/api/tags/bulk/undo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ undoToken: bulkRemoveResult.undoToken }),
+  });
+  assert.equal(undoRemoveResponse.status, 200);
+  const undoRemoveResult = await undoRemoveResponse.json();
+  assert.equal(undoRemoveResult.restoredCount, 2);
+  assert.deepEqual(undoRemoveResult.restored, [
+    { path: "set/photo.webp", tags: ["new", "second"] },
+    { path: "other/photo-2.webp", tags: ["bulk"] },
+  ]);
+  const afterRemoveUndoOne = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
+  const afterRemoveUndoTwo = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
+  assert.deepEqual(afterRemoveUndoOne["photo.webp"].tags, ["new", "second"]);
+  assert.deepEqual(afterRemoveUndoTwo["photo-2.webp"].tags, ["bulk"]);
+
+  const repeatedRemoveUndo = await fetch(BASE + "/api/tags/bulk/undo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ undoToken: bulkRemoveResult.undoToken }),
+  });
+  assert.equal(repeatedRemoveUndo.status, 409);
+
+  const invalidRemovePath = await fetch(BASE + "/api/tags/bulk/remove", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ paths: ["set/photo.webp", "../outside.webp"], tags: ["new"] }),
+  });
+  assert.equal(invalidRemovePath.status, 400);
+  const crossOriginRemove = await fetch(BASE + "/api/tags/bulk/remove", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "http://example.com" },
+    body: JSON.stringify({ paths: ["set/photo.webp"], tags: ["new"] }),
+  });
+  assert.equal(crossOriginRemove.status, 403);
 
   const conflictBulkResponse = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
