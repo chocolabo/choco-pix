@@ -2,6 +2,8 @@
 
 Choco Pixの写真をブラウザで確認しながら、タグや写真情報を編集するローカル専用の管理画面です。Astroで公開するギャラリーとは独立して動作します。
 
+<img width="1801" height="868" alt="choco-pix-photomanager" src="https://github.com/user-attachments/assets/8b7e9711-177f-4dc7-a041-81852e864082" />
+
 ## 起動
 
 リポジトリのルートで実行します。
