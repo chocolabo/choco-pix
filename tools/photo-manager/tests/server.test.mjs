@@ -46,7 +46,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const pageHtml = await page.text();
   assert.match(pageHtml, /Photo Manager test/);
   assert.match(pageHtml, /PhotoSwipeLightbox/);
-  assert.match(pageHtml, /photoSwipe\\.loadAndOpen\\(0,\\s*\\[\\{/);
+  assert.ok(pageHtml.includes("photoSwipe.loadAndOpen(0,[{"), "PhotoSwipe must receive the slide array as its second argument");
   for (const [asset, expectedType] of [
     ["/vendor/photoswipe.css", "text/css"],
     ["/vendor/photoswipe-lightbox.esm.js", "text/javascript"],
