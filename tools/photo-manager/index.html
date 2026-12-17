@@ -230,7 +230,7 @@ function addTag(){
  $("newTag").focus();
  setStatus(additions.length+"件のタグを追加しました。保存してください。","dirty");
 }
-$("addTag").addEventListener("click",addTag);$("newTag").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addTag()}});
+$("addTag").addEventListener("click",addTag);$("newTag").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();addTag()}});
 $("undo").addEventListener("click",undoTagChange);
 $("redo").addEventListener("click",redoTagChange);
 document.addEventListener("keydown",event=>{
