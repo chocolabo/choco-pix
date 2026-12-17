@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import http from "node:http";
 import { URL } from "node:url";
+import { randomUUID } from "node:crypto";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const IMAGE_ROOT = path.join(ROOT, "src", "images");
@@ -18,6 +19,7 @@ const PHOTOSWIPE_ASSETS = new Map([
 ]);
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.PHOTO_MANAGER_PORT || 4317);
+let latestBulkUndo = null;
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
 
 const json = (res, status, data) => {
@@ -95,7 +97,7 @@ async function addTagToPhotos(body) {
     throw new Error("Select between 1 and 500 photos.");
   }
   if (typeof body.tag !== "string") throw new Error("A tag is required.");
-  const tag = body.tag.normalize("NFKC").replace(/\s+/g, " ").trim();
+  const tag = body.tag.normalize("NFKC").replace(/\\s+/g, " ").trim();
   if (!tag || tag.length > 80) throw new Error("Tags must be 1–80 characters.");
 
   const paths = [...new Set(body.paths.map(safeRelative))];
@@ -115,18 +117,20 @@ async function addTagToPhotos(body) {
       } catch (error) {
         if (error.code !== "ENOENT") throw error;
       }
-      groups.set(metaPath, { meta, changed: false });
+      groups.set(metaPath, { meta, changed: false, items: [] });
     }
-    groups.get(metaPath).items ??= [];
     groups.get(metaPath).items.push({ relative, fileName: path.basename(imagePath) });
   }
 
   const updated = [];
   const unchangedPaths = [];
-  for (const { meta, items } of groups.values()) {
-    for (const item of items) {
-      const old = meta[item.fileName] && typeof meta[item.fileName] === "object" && !Array.isArray(meta[item.fileName])
-        ? meta[item.fileName]
+  const undoItems = [];
+  for (const [metaPath, group] of groups) {
+    for (const item of group.items) {
+      const hadEntry = Object.hasOwn(group.meta, item.fileName);
+      const beforeEntry = hadEntry ? structuredClone(group.meta[item.fileName]) : null;
+      const old = beforeEntry && typeof beforeEntry === "object" && !Array.isArray(beforeEntry)
+        ? beforeEntry
         : {};
       const currentTags = Array.isArray(old.tags)
         ? [...new Set(old.tags.filter((value) => typeof value === "string").map((value) => value.trim()).filter(Boolean))]
@@ -136,16 +140,24 @@ async function addTagToPhotos(body) {
         continue;
       }
       const tags = [...currentTags, tag];
-      meta[item.fileName] = {
+      const afterEntry = {
         alt: Object.hasOwn(old, "alt") ? old.alt : "",
         title: Object.hasOwn(old, "title") ? old.title : "",
         description: Object.hasOwn(old, "description") ? old.description : "",
         tags,
         ...Object.fromEntries(Object.entries(old).filter(([key]) => !["alt", "title", "description", "tags"].includes(key))),
       };
-      const group = groups.get(path.join(path.dirname(resolveImage(item.relative)), "photos.meta.json"));
+      group.meta[item.fileName] = afterEntry;
       group.changed = true;
       updated.push({ path: item.relative, tags });
+      undoItems.push({
+        metaPath,
+        fileName: item.fileName,
+        path: item.relative,
+        hadEntry,
+        beforeEntry,
+        afterEntry: structuredClone(afterEntry),
+      });
     }
   }
 
@@ -154,7 +166,7 @@ async function addTagToPhotos(body) {
     for (const [metaPath, group] of groups) {
       if (!group.changed) continue;
       const tempPath = metaPath + "." + process.pid + ".tmp";
-      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
+      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\\n", { encoding: "utf8", mode: 0o600 });
       staged.push({ metaPath, tempPath });
     }
     for (const item of staged) {
@@ -165,7 +177,85 @@ async function addTagToPhotos(body) {
     throw error;
   }
 
-  return { tag, updated, unchangedPaths };
+  const undoToken = undoItems.length ? randomUUID() : null;
+  if (undoToken) latestBulkUndo = { token: undoToken, items: undoItems };
+  return { tag, updated, unchangedPaths, undoToken };
+}
+
+async function undoBulkTag(body) {
+  const conflict = (message) => {
+    const error = new Error(message);
+    error.statusCode = 409;
+    return error;
+  };
+  if (!latestBulkUndo || typeof body.undoToken !== "string" || body.undoToken !== latestBulkUndo.token) {
+    throw conflict("一括Undoの対象がありません。別の一括操作で更新されたか、すでに取り消されています。");
+  }
+
+  const groups = new Map();
+  for (const item of latestBulkUndo.items) {
+    resolveImage(item.path);
+    if (!groups.has(item.metaPath)) {
+      let meta;
+      try {
+        meta = JSON.parse(await fs.readFile(item.metaPath, "utf8"));
+      } catch {
+        latestBulkUndo = null;
+        throw conflict("対象のメタデータが見つからないため、安全に取り消せません。");
+      }
+      if (!meta || Array.isArray(meta) || typeof meta !== "object") {
+        latestBulkUndo = null;
+        throw conflict("対象のメタデータ形式が変更されているため、取り消せません。");
+      }
+      groups.set(item.metaPath, { meta, items: [] });
+    }
+    groups.get(item.metaPath).items.push(item);
+  }
+
+  // Validate every target before changing any metadata file.
+  for (const [metaPath, group] of groups) {
+    for (const item of group.items) {
+      if (!Object.hasOwn(group.meta, item.fileName)
+        || JSON.stringify(group.meta[item.fileName]) !== JSON.stringify(item.afterEntry)) {
+        latestBulkUndo = null;
+        throw conflict("一括追加後に対象写真の情報が変更されています。安全のため、Undoを中止しました。");
+      }
+    }
+  }
+
+  const restored = [];
+  for (const group of groups.values()) {
+    for (const item of group.items) {
+      if (item.hadEntry) {
+        group.meta[item.fileName] = structuredClone(item.beforeEntry);
+      } else {
+        delete group.meta[item.fileName];
+      }
+      const previousTags = item.beforeEntry && typeof item.beforeEntry === "object" && !Array.isArray(item.beforeEntry)
+        && Array.isArray(item.beforeEntry.tags)
+        ? item.beforeEntry.tags
+        : [];
+      restored.push({ path: item.path, tags: previousTags });
+    }
+  }
+
+  const staged = [];
+  try {
+    for (const [metaPath, group] of groups) {
+      const tempPath = metaPath + "." + process.pid + ".undo.tmp";
+      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\\n", { encoding: "utf8", mode: 0o600 });
+      staged.push({ metaPath, tempPath });
+    }
+    for (const item of staged) {
+      await fs.rename(item.tempPath, item.metaPath);
+    }
+  } catch (error) {
+    await Promise.all(staged.map((item) => fs.rm(item.tempPath, { force: true })));
+    throw error;
+  }
+
+  latestBulkUndo = null;
+  return { restored, restoredCount: restored.length };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -196,6 +286,16 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === "POST" && url.pathname === "/api/tags/bulk/undo") {
+      if (req.headers.origin && req.headers.origin !== "http://" + HOST + ":" + PORT) {
+        json(res, 403, { error: "Cross-origin requests are not allowed." });
+        return;
+      }
+      const body = await readBody(req);
+      const result = await undoBulkTag(body);
+      json(res, 200, { ok: true, ...result });
+      return;
+    }
     if (req.method === "POST" && url.pathname === "/api/tags/bulk") {
       if (req.headers.origin && req.headers.origin !== "http://" + HOST + ":" + PORT) {
         json(res, 403, { error: "Cross-origin requests are not allowed." });
@@ -237,7 +337,7 @@ const server = http.createServer(async (req, res) => {
     }
     json(res, 404, { error: "Not found" });
   } catch (error) {
-    json(res, 400, { error: error instanceof Error ? error.message : "Request failed." });
+    json(res, error.statusCode || 400, { error: error instanceof Error ? error.message : "Request failed." });
   }
 });
 server.listen(PORT, HOST, () => {
