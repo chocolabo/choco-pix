@@ -166,7 +166,7 @@ async function addTagToPhotos(body) {
     for (const [metaPath, group] of groups) {
       if (!group.changed) continue;
       const tempPath = metaPath + "." + process.pid + ".tmp";
-      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\\n", { encoding: "utf8", mode: 0o600 });
+      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
       staged.push({ metaPath, tempPath });
     }
     for (const item of staged) {
@@ -243,7 +243,7 @@ async function undoBulkTag(body) {
   try {
     for (const [metaPath, group] of groups) {
       const tempPath = metaPath + "." + process.pid + ".undo.tmp";
-      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\\n", { encoding: "utf8", mode: 0o600 });
+      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
       staged.push({ metaPath, tempPath });
     }
     for (const item of staged) {
