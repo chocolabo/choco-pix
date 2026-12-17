@@ -12,10 +12,12 @@ const BASE = "http://127.0.0.1:" + PORT;
 test("Photo Manager serves local UI, photos and image files and saves tags without losing metadata", async (t) => {
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), "choco-pix-manager-"));
   const images = path.join(temp, "src", "images", "set");
+  const otherImages = path.join(temp, "src", "images", "other");
   const dataDir = path.join(temp, "src", "data");
   const uiDir = path.join(temp, "tools", "photo-manager");
   const photoSwipeDist = path.join(temp, "node_modules", "photoswipe", "dist");
   await fs.mkdir(images, { recursive: true });
+  await fs.mkdir(otherImages, { recursive: true });
   await fs.mkdir(dataDir, { recursive: true });
   await fs.mkdir(uiDir, { recursive: true });
   await fs.mkdir(photoSwipeDist, { recursive: true });
@@ -24,12 +26,17 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   await fs.writeFile(path.join(photoSwipeDist, "photoswipe.esm.js"), "export default class PhotoSwipe {}");
   const imageBytes = Buffer.from("fake image bytes");
   await fs.writeFile(path.join(images, "photo.webp"), imageBytes);
+  await fs.writeFile(path.join(otherImages, "photo-2.webp"), Buffer.from("second image bytes"));
   await fs.writeFile(path.join(dataDir, "photos.generated.json"), JSON.stringify([
     { path: "set/photo.webp", fileName: "photo.webp", folderPath: "set", alt: "test", title: "", description: "", tags: ["old"] },
+    { path: "other/photo-2.webp", fileName: "photo-2.webp", folderPath: "other", alt: "second", title: "", description: "", tags: ["bulk"] },
   ]));
   await fs.writeFile(path.join(uiDir, "index.html"), "<!doctype html><title>Photo Manager test</title>");
   await fs.writeFile(path.join(images, "photos.meta.json"), JSON.stringify({
     "photo.webp": { alt: "保存しないalt", title: "title", description: "desc", tags: ["old"], camera: "camera", custom: { keep: true } },
+  }, null, 2));
+  await fs.writeFile(path.join(otherImages, "photos.meta.json"), JSON.stringify({
+    "photo-2.webp": { alt: "2枚目のalt", title: "second title", description: "second description", tags: ["bulk"], camera: "camera 2" },
   }, null, 2));
   const testServer = path.join(temp, "server.mjs");
   const serverSource = await fs.readFile(path.join(ROOT, "tools", "photo-manager", "server.mjs"), "utf8");
@@ -76,6 +83,51 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   assert.equal(saved["photo.webp"].camera, "camera");
   assert.deepEqual(saved["photo.webp"].custom, { keep: true });
   assert.deepEqual(saved["photo.webp"].tags, ["new", "second"]);
+
+  const bulkResponse = await fetch(BASE + "/api/tags/bulk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tag: "bulk" }),
+  });
+  assert.equal(bulkResponse.status, 200);
+  const bulkResult = await bulkResponse.json();
+  assert.equal(bulkResult.updatedCount, 1);
+  assert.equal(bulkResult.unchangedCount, 1);
+  assert.deepEqual(bulkResult.updated[0], { path: "set/photo.webp", tags: ["new", "second", "bulk"] });
+  const updatedMeta = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
+  assert.equal(updatedMeta["photo.webp"].alt, "保存しないalt");
+  assert.equal(updatedMeta["photo.webp"].camera, "camera");
+  assert.deepEqual(updatedMeta["photo.webp"].custom, { keep: true });
+  assert.deepEqual(updatedMeta["photo.webp"].tags, ["new", "second", "bulk"]);
+  const unchangedMeta = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
+  assert.equal(unchangedMeta["photo-2.webp"].alt, "2枚目のalt");
+  assert.deepEqual(unchangedMeta["photo-2.webp"].tags, ["bulk"]);
+
+  const repeatedBulkResponse = await fetch(BASE + "/api/tags/bulk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tag: "bulk" }),
+  });
+  assert.equal(repeatedBulkResponse.status, 200);
+  const repeatedBulkResult = await repeatedBulkResponse.json();
+  assert.equal(repeatedBulkResult.updatedCount, 0);
+  assert.equal(repeatedBulkResult.unchangedCount, 2);
+
+  const invalidBulkResponse = await fetch(BASE + "/api/tags/bulk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ paths: ["set/photo.webp", "../outside.webp"], tag: "unsafe" }),
+  });
+  assert.equal(invalidBulkResponse.status, 400);
+  const afterInvalidBulk = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
+  assert.deepEqual(afterInvalidBulk["photo.webp"].tags, ["new", "second", "bulk"]);
+
+  const crossOriginBulk = await fetch(BASE + "/api/tags/bulk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "http://example.com" },
+    body: JSON.stringify({ paths: ["set/photo.webp"], tag: "bad" }),
+  });
+  assert.equal(crossOriginBulk.status, 403);
 
   const traversal = await fetch(BASE + "/api/tags", {
     method: "POST", headers: { "Content-Type": "application/json", Origin: BASE },
