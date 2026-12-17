@@ -88,7 +88,7 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 <div class="bulk-toolbar" id="bulkToolbar" hidden>
  <span class="bulk-count" id="bulkCount">0枚選択中</span>
  <input class="bulk-input" id="bulkTag" type="text" maxlength="80" placeholder="追加するタグ">
- <button class="primary bulk-button" id="bulkAdd" type="button" disabled>選択写真に追加</button>
+ <button class="primary bulk-button" id="bulkAdd" type="button" disabled>選択写真に追加して保存</button>
  <button class="secondary bulk-button" id="clearSelection" type="button">選択解除</button>
  <span class="bulk-status" id="bulkStatus" aria-live="polite"></span>
 </div>
@@ -111,7 +111,7 @@ const selectedPaths=new Set();
 let bulkSaving=false;
 const setStatus=(text,kind="")=>{$("status").textContent=text;$("status").className="status "+kind;$("save").disabled=!dirty};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function markDirty(){dirty=!same(workingTags,savedTags);setStatus(dirty?"未保存の変更があります":"変更はまだありません",dirty?"dirty":"")}
+function markDirty(){dirty=!same(workingTags,savedTags);setStatus(dirty?"未保存の変更があります":"変更はまだありません",dirty?"dirty":"");updateBulkToolbar()}
 function updateHistoryButtons(){
  $("undo").disabled=historyIndex<=0;
  $("redo").disabled=historyIndex<0||historyIndex>=tagHistory.length-1;
@@ -158,11 +158,11 @@ function updateBulkToolbar(){
  if(dirty){
   $("bulkStatus").textContent="右側の個別編集を先に保存してください。";
   $("bulkStatus").className="bulk-status error";
- }else if(!bulkSaving&&$("bulkStatus").classList.contains("error")){
+ }else if($("bulkStatus").textContent==="右側の個別編集を先に保存してください。"){
   $("bulkStatus").textContent="";
   $("bulkStatus").className="bulk-status";
  }
- $("bulkAdd").textContent=bulkSaving?"保存中…":"選択写真に追加";
+ $("bulkAdd").textContent=bulkSaving?"保存中…":"選択写真に追加して保存";
 }
 function renderGallery(){
  const q=$("search").value.normalize("NFKC").toLocaleLowerCase().trim();
