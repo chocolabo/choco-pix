@@ -195,14 +195,12 @@ const photoSwipe = new PhotoSwipeLightbox({
 photoSwipe.init();
 function openImagePreview(){
  if(!selected||!preview.naturalWidth||!preview.naturalHeight)return;
- photoSwipe.loadAndOpen(0,{
-  dataSource:[{
-   src:selected.thumbnailUrl,
-   width:preview.naturalWidth,
-   height:preview.naturalHeight,
-   alt:selected.alt||selected.fileName,
-  }],
- });
+ photoSwipe.loadAndOpen(0,[{
+  src:selected.thumbnailUrl,
+  width:preview.naturalWidth,
+  height:preview.naturalHeight,
+  alt:selected.alt||selected.fileName,
+ }]);
 }
 preview.addEventListener("click",openImagePreview);
 preview.addEventListener("keydown",event=>{
