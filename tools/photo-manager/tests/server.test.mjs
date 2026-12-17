@@ -68,6 +68,9 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   assert.ok(pageHtml.includes('window.matchMedia?.("(prefers-color-scheme: dark)")'), "initial theme should follow the system preference");
   assert.match(pageHtml, /PhotoSwipeLightbox/);
   assert.ok(pageHtml.includes('id="photoAlt"') && pageHtml.includes('id="photoTitle"') && pageHtml.includes('id="photoDescription"'), "photo metadata fields should be available");
+  assert.ok(pageHtml.includes('role="tablist"') && pageHtml.includes('id="tagsTab"') && pageHtml.includes('id="metadataTab"'), "tag and photo metadata tabs should be available");
+  assert.ok(pageHtml.includes('id="tagsPanel"') && pageHtml.includes('id="metadataPanel"'), "tab panels should be available");
+  assert.ok(pageHtml.includes('id="save"') && pageHtml.includes('class="actions"'), "save action should remain outside the scrollable tab content");
   assert.ok(pageHtml.includes('...metadata'), "metadata fields should be included in the save request");
   assert.ok(pageHtml.includes('function markDirty()'), "metadata edits should participate in dirty tracking");
   assert.ok(pageHtml.includes('id="bulkToolbar"'), "bulk tag toolbar should be present");
