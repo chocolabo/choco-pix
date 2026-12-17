@@ -1,0 +1,120 @@
+#!/usr/bin/env node
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import http from "node:http";
+import { URL } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const IMAGE_ROOT = path.join(ROOT, "src", "images");
+const DATA_FILE = path.join(ROOT, "src", "data", "photos.generated.json");
+const HOST = "127.0.0.1";
+const PORT = Number(process.env.PHOTO_MANAGER_PORT || 4317);
+const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
+
+const json = (res, status, data) => {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(data));
+};
+const safeRelative = (value) => {
+  if (typeof value !== "string" || !value || value.includes("\\") || value.startsWith("/") || value.split("/").some((p) => !p || p === "." || p === "..")) {
+    throw new Error("Invalid relative image path.");
+  }
+  return value;
+};
+const resolveImage = (relative) => {
+  const safe = safeRelative(relative);
+  const full = path.resolve(IMAGE_ROOT, safe);
+  if (!full.startsWith(IMAGE_ROOT + path.sep)) throw new Error("Path is outside the image directory.");
+  if (!IMAGE_EXTENSIONS.has(path.extname(full).toLowerCase())) throw new Error("Unsupported image type.");
+  return full;
+};
+async function listPhotos() {
+  let photos;
+  try { photos = JSON.parse(await fs.readFile(DATA_FILE, "utf8")); }
+  catch (error) {
+    if (error.code === "ENOENT") throw new Error("写真情報がありません。先に npm run photos:generate を実行してください。");
+    throw error;
+  }
+  return photos.map((photo) => ({ ...photo, thumbnailUrl: "/image/" + encodeURIComponent(photo.path).replaceAll("%2F", "/") }));
+}
+async function readBody(req) {
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 100_000) throw new Error("Request body is too large.");
+  }
+  return JSON.parse(raw || "{}");
+}
+async function saveTags(body) {
+  const relative = safeRelative(body.path);
+  resolveImage(relative);
+  if (!Array.isArray(body.tags) || body.tags.length > 100) throw new Error("Invalid tags.");
+  const tags = [...new Set(body.tags.map((tag) => {
+    if (typeof tag !== "string") throw new Error("Tags must be strings.");
+    const value = tag.normalize("NFKC").replace(/\s+/g, " ").trim();
+    if (!value || value.length > 80) throw new Error("Tags must be 1–80 characters.");
+    return value;
+  }))];
+
+  const folder = path.dirname(resolveImage(relative));
+  const fileName = path.basename(relative);
+  const metaPath = path.join(folder, "photos.meta.json");
+  let meta = {};
+  try {
+    meta = JSON.parse(await fs.readFile(metaPath, "utf8"));
+    if (!meta || Array.isArray(meta) || typeof meta !== "object") throw new Error("Metadata root must be an object.");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  const old = meta[fileName] && typeof meta[fileName] === "object" && !Array.isArray(meta[fileName]) ? meta[fileName] : {};
+  meta[fileName] = {
+    alt: Object.hasOwn(old, "alt") ? old.alt : "",
+    title: Object.hasOwn(old, "title") ? old.title : "",
+    description: Object.hasOwn(old, "description") ? old.description : "",
+    tags,
+    ...Object.fromEntries(Object.entries(old).filter(([key]) => !["alt", "title", "description", "tags"].includes(key))),
+  };
+  const temp = metaPath + ".tmp";
+  await fs.writeFile(temp, JSON.stringify(meta, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
+  await fs.rename(temp, metaPath);
+  return tags;
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, "http://" + HOST + ":" + PORT);
+    if (req.method === "GET" && url.pathname === "/api/photos") {
+      json(res, 200, { photos: await listPhotos() });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/tags") {
+      const body = await readBody(req);
+      const tags = await saveTags(body);
+      json(res, 200, { ok: true, tags });
+      return;
+    }
+    if (req.method === "GET" && url.pathname.startsWith("/image/")) {
+      const relative = decodeURIComponent(url.pathname.slice("/image/".length));
+      const full = resolveImage(relative);
+      const stat = await fs.stat(full);
+      if (!stat.isFile()) return json(res, 404, { error: "Not found" });
+      const type = ({ ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif" })[path.extname(full).toLowerCase()];
+      res.writeHead(200, { "Content-Type": type, "Content-Length": stat.size, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+      await new Promise((resolve, reject) => {
+        const stream = (awaitImport => awaitImport)(null);
+        void stream;
+        const fsStream = import("node:fs").then(({ createReadStream }) => createReadStream(full));
+        fsStream.then((s) => { s.on("error", reject); s.on("end", resolve); s.pipe(res); }, reject);
+      });
+      return;
+    }
+    json(res, 404, { error: "Not found" });
+  } catch (error) {
+    json(res, 400, { error: error instanceof Error ? error.message : "Request failed." });
+  }
+});
+server.listen(PORT, HOST, () => {
+  console.log("Photo Manager: http://" + HOST + ":" + PORT);
+  console.log("Stop with Ctrl+C.");
+});
