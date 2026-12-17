@@ -310,6 +310,7 @@ const server = http.createServer(async (req, res) => {
         unchangedPaths: result.unchangedPaths,
         updatedCount: result.updated.length,
         unchangedCount: result.unchangedPaths.length,
+        undoToken: result.undoToken,
       });
       return;
     }
