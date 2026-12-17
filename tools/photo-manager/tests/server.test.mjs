@@ -143,8 +143,11 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   });
   assert.equal(undoResponse.status, 200);
   const undoResult = await undoResponse.json();
-  assert.equal(undoResult.restoredCount, 1);
-  assert.deepEqual(undoResult.restored, [{ path: "set/photo.webp", tags: ["new", "second"] }]);
+  assert.equal(undoResult.restoredCount, 2);
+  assert.deepEqual(undoResult.restored, [
+    { path: "set/photo.webp", tags: ["new", "second"] },
+    { path: "other/photo-2.webp", tags: ["bulk"] },
+  ]);
   const restoredMeta = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
   assert.deepEqual(restoredMeta["photo.webp"].tags, ["new", "second"]);
   assert.equal(restoredMeta["photo.webp"].alt, "保存しないalt");
