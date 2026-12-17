@@ -2,7 +2,7 @@
   "name": "choco-pix",
   "private": true,
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scripts": {
     "dev": "astro dev",
     "predev": "npm run photos:generate",
@@ -13,6 +13,8 @@
     "check": "astro check",
     "precheck": "npm run photos:generate",
     "photos:generate": "node scripts/generate-photo-data.mjs",
+    "manager": "node tools/photo-manager/server.mjs",
+    "premanager": "npm run photos:generate",
     "prestart": "npm run photos:generate",
     "test": "node --test"
   },

@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>
+(() => {
+ let savedTheme = "";
+ try { savedTheme = localStorage.getItem("choco-pix-photo-manager-theme") || ""; } catch {}
+ const systemDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+ document.documentElement.dataset.theme = savedTheme === "dark" || savedTheme === "light" ? savedTheme : (systemDark ? "dark" : "light");
+})();
+</script>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/vendor/photoswipe.css">
+
+<title>Photo Manager | Choco Pix</title>
+<style>
+:root{
+ color-scheme:light;
+ /* Choco Pix public-site palette */
+ --page-bg:#f7f6f3;--surface:#fff;--text:#282725;--text-muted:#77736d;--border:#e6e2dc;
+ --surface-subtle:var(--page-bg);--surface-subtle-alt:var(--border);--surface-muted:var(--page-bg);
+ --surface-accent:var(--page-bg);--surface-selected:var(--surface);--surface-summary:var(--surface);--surface-summary-icon:var(--page-bg);
+ --secondary-bg:var(--page-bg);--preview-bg:var(--page-bg);--chip-bg:#f7edf0;--accent-hover-bg:#f8edf1;
+ --border-panel:var(--border);--border-soft:var(--border);--border-accent-soft:#ecdde2;--border-button:#ddcbd1;--border-disabled:var(--border);
+ --text-secondary:var(--text);--text-muted-strong:var(--text-muted);--text-soft:var(--text-muted);--text-body-muted:var(--text-muted);--text-placeholder:var(--text-muted);--text-disabled:var(--text-muted);
+ --accent-text:#79495a;--accent-soft-text:#9b4e68;--accent-hover-text:#71394d;--chip-text:#804457;--summary-title:#633d4b;--summary-text:var(--text-muted);
+ --status-text:var(--text-muted);--status-error:#a65a36;--status-success:#54805f;
+ font-family:Inter,"Noto Sans JP",system-ui,sans-serif;color:var(--text);background:var(--page-bg);font-synthesis:none
+}
+:root[data-theme="dark"]{
+ color-scheme:dark;
+ /* Exact public-site dark base colors */
+ --page-bg:#171716;--surface:#222220;--text:#f1efeb;--text-muted:#aaa69e;--border:#393733;
+ --surface-subtle:var(--surface);--surface-subtle-alt:var(--border);--surface-muted:var(--surface);
+ --surface-accent:var(--surface);--surface-selected:var(--surface);--surface-summary:var(--surface);--surface-summary-icon:var(--page-bg);
+ --secondary-bg:var(--surface);--preview-bg:var(--page-bg);--chip-bg:#49323a;--accent-hover-bg:#49323a;
+ --border-panel:var(--border);--border-soft:var(--border);--border-accent-soft:#69434f;--border-button:#694852;--border-disabled:var(--border);
+ --text-secondary:var(--text);--text-muted-strong:var(--text-muted);--text-soft:var(--text-muted);--text-body-muted:var(--text-muted);--text-placeholder:var(--text-muted);--text-disabled:var(--text-muted);
+ --accent-text:#efc5d1;--accent-soft-text:#e3aaba;--accent-hover-text:#f2c9d4;--chip-text:#f0c7d2;--summary-title:var(--text);--summary-text:var(--text-muted);
+ --status-text:var(--text-muted);--status-error:#e6a18a;--status-success:#a1c7a5;
+}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0}
+body{min-width:320px;overflow:hidden}
+.app{width:100%;max-width:1440px;height:100dvh;margin:auto;padding:20px 32px 20px;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:54px;flex:0 0 auto;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px}.brand-icon{display:block;flex:0 0 38px;width:38px;height:38px;object-fit:contain;border-radius:12px}
+h1{font-size:21px;margin:0;letter-spacing:-.03em}.sub{font-size:12px;color:var(--text-muted-strong);margin-top:3px}
+.toolbar{display:flex;gap:10px;align-items:center}.search{width:min(360px,38vw);border:1px solid var(--border);border-radius:11px;padding:11px 14px;background:var(--surface);color:var(--text);font:inherit}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;min-height:42px;padding:0;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text-secondary);cursor:pointer;transition:background .15s,border-color .15s}
+.theme-toggle:hover{background:var(--surface-muted);border-color:var(--border-button)}
+.theme-toggle:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
+.theme-icon{display:block;width:19px;height:19px}
+.theme-icon--sun{display:none}
+:root[data-theme="dark"] .theme-icon--moon{display:none}
+:root[data-theme="dark"] .theme-icon--sun{display:block}
+.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(340px,.8fr);gap:22px;align-items:stretch;flex:1;min-height:0}
+.panel{min-height:0;background:var(--surface);border:1px solid var(--border-panel);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 19px;border-bottom:1px solid var(--border-soft);flex:0 0 auto}
+h2{font-size:14px;margin:0}.muted{font-size:12px;color:var(--text-muted)}
+.gallery{padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));align-content:start;gap:12px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.photo-card{position:relative;min-width:0}
+.photo{display:block;width:100%;border:2px solid transparent;padding:0;text-align:left;background:var(--surface-subtle);border-radius:11px;overflow:hidden;cursor:pointer;color:inherit}
+.photo-card.is-bulk-selected .photo{border-color:#bf627d;background:var(--surface-selected);box-shadow:0 0 0 2px #bf627d1a}
+.photo-select{position:absolute;top:8px;right:8px;width:18px;height:18px;margin:0;accent-color:#bf627d;cursor:pointer;border-radius:4px;box-shadow:0 1px 4px #0003}
+.bulk-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border-soft);background:var(--surface-accent);flex:0 0 auto}
+.bulk-toolbar[hidden]{display:none}
+.bulk-count{font-size:12px;font-weight:700;color:var(--accent-text);white-space:nowrap}
+.bulk-mode{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+.bulk-mode-button{border:0;border-radius:6px;padding:6px 10px;background:transparent;color:var(--text-muted);font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.bulk-mode-button[aria-pressed="true"]{background:var(--secondary-bg);color:var(--text)}
+.bulk-mode-button:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
+.bulk-mode-button:disabled{opacity:.45;cursor:not-allowed}
+.bulk-input{flex:1;min-width:140px;width:120px;min-height:40px;max-height:64px;resize:vertical;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;line-height:1.4}
+.bulk-button{padding:8px 11px!important;white-space:nowrap}
+.bulk-undo{border:1px solid var(--border-button)!important;background:var(--surface)!important;color:var(--accent-text)!important}
+.bulk-undo:hover:not(:disabled){background:var(--accent-hover-bg)!important;border-color:#bf627d!important}
+.bulk-undo:disabled{opacity:.45;cursor:not-allowed}
+.bulk-status{flex-basis:100%;font-size:11px;color:var(--status-text);line-height:1.4}
+.bulk-status.error{color:var(--status-error)}
+.photo-head-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.photo-select-hint{font-size:11px;color:var(--text-soft);white-space:nowrap}
+.photo-select:focus-visible,.bulk-input:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
+.photo[aria-pressed=true]{border-color:#bf627d;box-shadow:0 0 0 2px #bf627d1a}.photo img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--surface-subtle-alt)}.photo .name{display:block;padding:8px 9px 9px;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.editor{padding:14px 18px 16px;display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}
+.single-photo-editor{display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}
+.single-photo-editor[hidden],.multi-selection[hidden]{display:none}
+.multi-selection{display:flex;flex:1;min-height:0;flex-direction:column;gap:14px;padding:2px 0}
+.multi-selection-summary{display:flex;align-items:flex-start;gap:13px;padding:16px;border:1px solid var(--border-accent-soft);border-radius:12px;background:var(--surface-summary)}
+.multi-selection-icon{width:42px;height:42px;flex:0 0 auto;display:grid;place-items:center;border-radius:12px;background:var(--surface-summary-icon);color:var(--accent-soft-text);font-size:21px;font-weight:700}
+.multi-selection-count{display:block;font-size:16px;line-height:1.4;color:var(--summary-title)}
+.multi-selection-description{margin:5px 0 0;font-size:12px;line-height:1.65;color:var(--summary-text)}
+.multi-selection-heading{font-size:12px;font-weight:650;color:var(--text-secondary)}
+.multi-selection-list{display:flex;flex-direction:column;gap:8px;min-height:0;max-height:min(48vh,380px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.multi-selection-item{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 9px;border:1px solid var(--border-soft);border-radius:10px;background:var(--surface)}
+.multi-selection-item img{width:42px;height:42px;flex:0 0 auto;object-fit:cover;border-radius:7px;background:var(--preview-bg)}
+.multi-selection-item-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.multi-selection-item-name{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.multi-selection-item-path{font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.multi-selection-note{margin:auto 0 0;padding:12px 13px;border-radius:9px;background:var(--surface-muted);color:var(--text-muted);font-size:11px;line-height:1.65}
+.preview[hidden]{display:none}.preview{display:block;flex:0 0 auto;width:100%;height:clamp(145px,28vh,210px);min-height:0;aspect-ratio:auto;object-fit:contain;background:var(--preview-bg);border-radius:12px;cursor:zoom-in}
+.selected-name{font-size:12px;color:var(--text-body-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:8px 0 10px;flex:0 0 auto}
+.editor-tabs{display:flex;gap:6px;flex:0 0 auto;padding:0 0 9px;border-bottom:1px solid var(--border-soft)}
+.editor-tab{border:1px solid transparent;border-radius:8px;padding:7px 13px;background:transparent;color:var(--text-muted);font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.editor-tab[aria-selected="true"]{border-color:var(--border-accent-soft);background:var(--chip-bg);color:var(--accent-text)}
+.editor-tab:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
+.editor-tab-content{display:flex;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 3px 4px 0}
+.editor-tab-panel{width:100%;min-width:0}
+.editor-tab-panel[hidden]{display:none}
+.metadata-fields{display:grid;align-content:start;gap:10px}
+.metadata-field{display:grid;gap:4px}.metadata-field label{font-size:11px;font-weight:650;color:var(--text-secondary)}.metadata-field input,.metadata-field textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;line-height:1.45}.metadata-field textarea{resize:vertical;min-height:72px;max-height:160px}.metadata-field input:focus-visible,.metadata-field textarea:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
+.tags-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}
+.field-label{font-size:12px;font-weight:650;display:block;margin:0;flex:0 0 auto}
+.history-actions{display:flex;align-items:center;gap:7px}
+.history-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;border:1px solid var(--border-button);border-radius:8px;padding:7px 11px;background:var(--surface);color:var(--accent-text);font:inherit;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.history-button:hover:not(:disabled){background:var(--accent-hover-bg);border-color:#bf627d;color:var(--accent-hover-text)}
+.history-button:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
+.history-button:disabled{background:var(--surface-muted);border-color:var(--border-disabled);color:var(--text-disabled);opacity:1;cursor:not-allowed}
+@media(max-width:420px){.history-actions{gap:5px}.history-button{min-height:30px;padding:6px 8px;font-size:10px}}
+.tags{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;max-height:clamp(64px,13vh,108px);min-height:26px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;margin-bottom:10px;flex:0 1 auto}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;background:var(--chip-bg);color:var(--chip-text);border-radius:999px;font-size:12px;max-width:100%}
+.chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0}
+.add-row{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:4px}.add-row input,.add-row textarea{min-width:0;flex:1;border:1px solid var(--border);border-radius:9px;padding:9px 11px;background:var(--surface);color:var(--text);font:inherit;font-size:13px}.add-row textarea{resize:vertical;min-height:42px;max-height:68px;line-height:1.4}
+button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.primary{background:#bf627d;color:white}.primary:disabled{opacity:.45;cursor:not-allowed}.secondary{background:var(--secondary-bg);color:var(--text-secondary)}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid var(--border-soft);flex:0 0 auto;background:var(--surface)}
+.status{font-size:11px;color:var(--status-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status.dirty{color:var(--status-error)}.status.saved{color:var(--status-success)}
+.empty{padding:60px 20px;text-align:center;color:var(--text-placeholder);font-size:13px;grid-column:1/-1}
+@media(max-width:850px){
+ html,body{height:auto;min-height:100%}body{overflow:auto}
+ .app{height:auto;min-height:100dvh;padding:20px 16px 32px;overflow:visible}
+ header{align-items:flex-start;flex-direction:column;margin-bottom:16px}
+ .toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%}.search{width:100%}
+ .layout{display:grid;grid-template-columns:minmax(0,1fr);flex:none;min-height:0;gap:16px}
+ .panel{min-height:auto}
+ .gallery{max-height:52vh;min-height:180px;flex:none;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+ .editor{position:static;overflow:visible;min-height:0}
+ .single-photo-editor{flex:none;overflow:visible}
+ .editor-tab-content{display:block;overflow:visible;min-height:0}
+ .editor-tab-panel{width:100%}
+ .multi-selection{flex:none}
+ .multi-selection-list{max-height:40vh}
+ .preview{height:auto;max-height:min(42vh,320px);min-height:170px;aspect-ratio:16/9}
+ .tags{max-height:none;overflow:visible}
+ .actions{margin-top:18px}
+}
+@media(max-height:620px) and (min-width:851px){
+ .app{padding-top:12px;padding-bottom:12px}
+ header{min-height:46px;margin-bottom:10px}
+ .panel-head{padding-top:10px;padding-bottom:10px}
+ .editor{padding-top:10px;padding-bottom:10px}
+ .preview{height:clamp(112px,24vh,155px)}
+ .selected-name{margin:6px 0 9px}
+ .tags{max-height:76px}
+ .actions{padding-top:8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand"><img class="brand-icon" src="/favicon.svg" alt="" width="38" height="38"><div><h1>Photo Manager</h1><div class="sub">Choco Pix · Local metadata editor</div></div></div><div class="toolbar"><input id="search" class="search" type="search" placeholder="写真・フォルダ・タグを検索"><button id="themeToggle" class="theme-toggle" type="button" aria-label="ダークモードに切り替え" title="ダークモードに切り替え"><svg class="theme-icon theme-icon--moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><svg class="theme-icon theme-icon--sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button></div></header>
+<main class="layout">
+<section class="panel"><div class="panel-head"><h2>Photos</h2><div class="photo-head-info"><span class="muted" id="count">Loading…</span><span class="photo-select-hint">チェックで複数選択</span></div></div>
+<div class="bulk-toolbar" id="bulkToolbar" hidden>
+ <span class="bulk-count" id="bulkCount">0枚選択中</span>
+ <div class="bulk-mode" role="group" aria-label="一括タグ操作"><button class="bulk-mode-button" id="bulkModeAdd" type="button" aria-pressed="true">追加</button><button class="bulk-mode-button" id="bulkModeRemove" type="button" aria-pressed="false">削除</button></div>
+ <textarea class="bulk-input" id="bulkTag" rows="2" placeholder="追加するタグ（カンマ・改行区切り）"></textarea>
+ <button class="primary bulk-button" id="bulkAdd" type="button" disabled>選択写真に追加して保存</button>
+ <button class="secondary bulk-button" id="clearSelection" type="button">選択解除</button>
+ <button class="secondary bulk-button bulk-undo" id="bulkUndo" type="button" hidden disabled>↶ 一括操作を元に戻す</button>
+ <span class="bulk-status" id="bulkStatus" aria-live="polite"></span>
+</div>
+<div class="gallery" id="gallery"><div class="empty">写真を読み込んでいます…</div></div></section>
+<section class="panel"><div class="panel-head"><h2>Tag editor</h2><span class="muted" id="position">写真を選択してください</span></div><div class="editor">
+<div class="multi-selection" id="multiSelection" hidden>
+ <div class="multi-selection-summary"><div class="multi-selection-icon" aria-hidden="true">▧</div><div><strong class="multi-selection-count" id="multiSelectionCount" aria-live="polite">複数の写真を選択中</strong><p class="multi-selection-description">個別の画像編集ではなく、複数画像の一括操作モードです。選択中の画像を確認してください。</p></div></div>
+ <div class="multi-selection-heading">選択中の写真</div>
+ <div class="multi-selection-list" id="multiSelectionList"></div>
+ <p class="multi-selection-note">タグの一括追加・削除は左側上部の入力欄から行えます。個別編集に戻るには、選択を1枚まで減らしてください。</p>
+</div>
+<div class="single-photo-editor" id="singlePhotoEditor">
+<img class="preview" id="preview" alt="" role="button" tabindex="0" aria-label="クリックして画像を拡大" title="クリックして拡大" hidden>
+<div class="selected-name" id="selectedName">左側から写真を選択してください。</div>
+<div class="editor-tabs" role="tablist" aria-label="写真の編集項目">
+ <button class="editor-tab" id="tagsTab" type="button" role="tab" aria-selected="true" aria-controls="tagsPanel">タグ</button>
+ <button class="editor-tab" id="metadataTab" type="button" role="tab" aria-selected="false" aria-controls="metadataPanel" tabindex="-1">写真情報</button>
+</div>
+<div class="editor-tab-content">
+ <section class="editor-tab-panel" id="tagsPanel" role="tabpanel" aria-labelledby="tagsTab">
+  <div class="tags-heading"><label class="field-label" for="newTag">Tags</label><div class="history-actions"><button class="history-button" id="undo" type="button" disabled title="Ctrl+Z" aria-label="元に戻す">↶ <span>元に戻す</span></button><button class="history-button" id="redo" type="button" disabled title="Ctrl+Y" aria-label="やり直す">↷ <span>やり直す</span></button></div></div>
+  <div class="tags" id="tags"></div>
+  <div class="add-row"><textarea id="newTag" rows="2" placeholder="タグを入力（カンマ・改行区切り）"></textarea><button class="primary" id="addTag" type="button">追加</button></div>
+ </section>
+ <section class="editor-tab-panel metadata-fields" id="metadataPanel" role="tabpanel" aria-labelledby="metadataTab" hidden>
+  <div class="metadata-field"><label for="photoAlt">Alt（代替テキスト）</label><input id="photoAlt" type="text" maxlength="500" placeholder="写真の内容を簡潔に説明"></div>
+  <div class="metadata-field"><label for="photoTitle">タイトル</label><input id="photoTitle" type="text" maxlength="200" placeholder="写真のタイトル"></div>
+  <div class="metadata-field"><label for="photoDescription">説明文</label><textarea id="photoDescription" maxlength="5000" rows="2" placeholder="写真についての説明"></textarea></div>
+ </section>
+</div>
+<div class="actions"><span class="status" id="status">変更はまだありません</span><button class="primary" id="save" type="button" disabled>保存</button></div>
+</div>
+</div></section>
+</main>
+</div>
+<script type="module">
+import PhotoSwipeLightbox from "/vendor/photoswipe-lightbox.esm.js";
+
+const $=(id)=>document.getElementById(id);
+function updateThemeButton(){
+ const dark=document.documentElement.dataset.theme==="dark";
+ $("themeToggle").setAttribute("aria-label",dark?"ライトモードに切り替え":"ダークモードに切り替え");
+ $("themeToggle").title=dark?"ライトモードに切り替え":"ダークモードに切り替え";
+}
+$("themeToggle").addEventListener("click",()=>{
+ const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
+ document.documentElement.dataset.theme=next;
+ try{localStorage.setItem("choco-pix-photo-manager-theme",next)}catch{}
+ updateThemeButton();
+});
+updateThemeButton();
+let photos=[],selected=null,workingTags=[],savedTags=[],workingMetadata={alt:"",title:"",description:""},savedMetadata={alt:"",title:"",description:""},dirty=false,tagHistory=[],historyIndex=-1;
+const selectedPaths=new Set();
+let bulkSaving=false,bulkUndoing=false,bulkUndoToken=null,bulkMode="add";
+const setStatus=(text,kind="")=>{$("status").textContent=text;$("status").className="status "+kind;$("save").disabled=!dirty};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function parseTagInput(value){
+ return [...new Set(value.normalize("NFKC").split(/[,，、\r\n]+/).map(tag=>tag.replace(/\s+/g," ").trim()).filter(Boolean))];
+}
+function markDirty(){
+ workingMetadata={alt:$("photoAlt").value,title:$("photoTitle").value,description:$("photoDescription").value};
+ dirty=!same(workingTags,savedTags)||!same(workingMetadata,savedMetadata);
+ setStatus(dirty?"未保存の変更があります":"変更はまだありません",dirty?"dirty":"");updateBulkToolbar()
+}
+function updateHistoryButtons(){
+ $("undo").disabled=historyIndex<=0;
+ $("redo").disabled=historyIndex<0||historyIndex>=tagHistory.length-1;
+}
+function resetTagHistory(tags){
+ tagHistory=[[...tags]];
+ historyIndex=0;
+ updateHistoryButtons();
+}
+function applyTagChange(tags){
+ const next=[...tags];
+ if(same(next,workingTags))return;
+ tagHistory=tagHistory.slice(0,historyIndex+1);
+ tagHistory.push(next);
+ if(tagHistory.length>100)tagHistory.shift();
+ historyIndex=tagHistory.length-1;
+ workingTags=next;
+ renderTags();
+ markDirty();
+ updateHistoryButtons();
+}
+function undoTagChange(){
+ if(historyIndex<=0)return;
+ historyIndex--;
+ workingTags=[...tagHistory[historyIndex]];
+ renderTags();
+ markDirty();
+ updateHistoryButtons();
+}
+function redoTagChange(){
+ if(historyIndex<0||historyIndex>=tagHistory.length-1)return;
+ historyIndex++;
+ workingTags=[...tagHistory[historyIndex]];
+ renderTags();
+ markDirty();
+ updateHistoryButtons();
+}
+function updateBulkToolbar(){
+ const toolbar=$("bulkToolbar");
+ const count=selectedPaths.size;
+ toolbar.hidden=count===0&&!bulkUndoToken;
+ $("bulkCount").textContent=count+"枚選択中";
+ $("bulkAdd").disabled=count===0||!$("bulkTag").value.trim()||bulkSaving||bulkUndoing||dirty;
+ $("bulkModeAdd").setAttribute("aria-pressed",String(bulkMode==="add"));
+ $("bulkModeRemove").setAttribute("aria-pressed",String(bulkMode==="remove"));
+ $("bulkModeAdd").disabled=bulkSaving||bulkUndoing||dirty;
+ $("bulkModeRemove").disabled=bulkSaving||bulkUndoing||dirty;
+ $("clearSelection").disabled=bulkSaving||bulkUndoing;
+ $("bulkUndo").hidden=!bulkUndoToken;
+ $("bulkUndo").disabled=!bulkUndoToken||bulkSaving||bulkUndoing||dirty;
+ if(dirty){
+  $("bulkStatus").textContent="個別編集を保存または破棄してから一括操作してください。";
+  $("bulkStatus").className="bulk-status error";
+ }else if($("bulkStatus").textContent==="個別編集を保存または破棄してから一括操作してください。"){
+  $("bulkStatus").textContent="";
+  $("bulkStatus").className="bulk-status";
+ }
+ $("bulkAdd").textContent=bulkSaving?"保存中…":(bulkMode==="add"?"選択写真に追加して保存":"選択写真から削除して保存");
+}
+
+function setBulkMode(mode){
+ if((mode!=="add"&&mode!=="remove")||bulkSaving||bulkUndoing||dirty)return;
+ if(bulkMode===mode)return;
+ bulkMode=mode;
+ $("bulkTag").value="";
+ $("bulkTag").placeholder=mode==="add"?"追加するタグ（カンマ・改行区切り）":"削除するタグ（カンマ・改行区切り）";
+ $("bulkStatus").textContent="";
+ $("bulkStatus").className="bulk-status";
+ updateBulkToolbar();
+}
+$("bulkModeAdd").addEventListener("click",()=>setBulkMode("add"));
+$("bulkModeRemove").addEventListener("click",()=>setBulkMode("remove"));
+function setEditorTab(tab){
+ const metadata=tab==="metadata";
+ $("tagsTab").setAttribute("aria-selected",String(!metadata));
+ $("metadataTab").setAttribute("aria-selected",String(metadata));
+ $("tagsTab").tabIndex=metadata?-1:0;
+ $("metadataTab").tabIndex=metadata?0:-1;
+ $("tagsPanel").hidden=metadata;
+ $("metadataPanel").hidden=!metadata;
+}
+for(const [id,tab] of [["tagsTab","tags"],["metadataTab","metadata"]]){
+ $(id).addEventListener("click",()=>setEditorTab(tab));
+ $(id).addEventListener("keydown",event=>{
+  if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
+  event.preventDefault();
+  const next=tab==="tags"?"metadata":"tags";
+  setEditorTab(next);
+  $(next==="tags"?"tagsTab":"metadataTab").focus();
+ });
+}
+setEditorTab("tags");
+function updateTagEditorSelection(){
+ const count=selectedPaths.size;
+ const isMulti=count>1;
+ $("multiSelection").hidden=!isMulti;
+ $("singlePhotoEditor").hidden=isMulti;
+ if(!isMulti){
+  $("position").textContent=selected?.folderPath||"root";
+  return;
+ }
+ $("position").textContent=count+"枚選択中";
+ $("multiSelectionCount").textContent=count+"枚の写真を選択中";
+ const list=$("multiSelectionList");
+ list.replaceChildren();
+ for(const photo of photos){
+  if(!selectedPaths.has(photo.path))continue;
+  const item=document.createElement("div");item.className="multi-selection-item";
+  const image=document.createElement("img");image.src=photo.thumbnailUrl;image.alt="";image.loading="lazy";
+  const info=document.createElement("div");info.className="multi-selection-item-info";
+  const name=document.createElement("span");name.className="multi-selection-item-name";name.textContent=photo.fileName;
+  const path=document.createElement("span");path.className="multi-selection-item-path";path.textContent=photo.path;
+  info.append(name,path);item.append(image,info);list.append(item);
+ }
+}
+
+function renderGallery(){
+ const q=$("search").value.normalize("NFKC").toLocaleLowerCase().trim();
+ const rows=photos.filter(p=>[p.path,p.fileName,p.folderPath,p.alt,p.title,...p.tags].join(" ").normalize("NFKC").toLocaleLowerCase().includes(q));
+ $("count").textContent=rows.length+" / "+photos.length;
+ const gallery=$("gallery");gallery.replaceChildren();
+ if(!rows.length){const e=document.createElement("div");e.className="empty";e.textContent="該当する写真がありません。";gallery.append(e);return}
+ for(const photo of rows){
+  const card=document.createElement("div");card.className="photo-card";
+  const b=document.createElement("button");b.type="button";b.className="photo";b.setAttribute("aria-pressed",String(selected?.path===photo.path));
+  const img=document.createElement("img");img.loading="lazy";img.src=photo.thumbnailUrl;img.alt=photo.alt||photo.fileName;
+  const name=document.createElement("span");name.className="name";name.textContent=photo.fileName;
+  b.append(img,name);b.addEventListener("click",()=>{if(selectedPaths.size>1)return;selectPhoto(photo.path)});
+  const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.className="photo-select";checkbox.checked=selectedPaths.has(photo.path);checkbox.setAttribute("aria-label",photo.fileName+"を一括タグ操作の対象にする");
+  if(checkbox.checked)card.classList.add("is-bulk-selected");
+  checkbox.addEventListener("change",()=>{
+   const wasMulti=selectedPaths.size>1;
+   if(checkbox.checked){
+    if(selectedPaths.size===1&&dirty){
+     checkbox.checked=false;
+     alert("個別編集に未保存の変更があります。保存してから複数画像を選択してください。");
+     return;
+    }
+    selectedPaths.add(photo.path);card.classList.add("is-bulk-selected");
+   }else{selectedPaths.delete(photo.path);card.classList.remove("is-bulk-selected")}
+   if(wasMulti&&selectedPaths.size===1){selectPhoto([...selectedPaths][0]);return}
+   updateTagEditorSelection();
+   updateBulkToolbar();
+  });
+  card.append(b,checkbox);gallery.append(card);
+ }
+ updateTagEditorSelection();
+ updateBulkToolbar();
+}
+function renderTags(){
+ const box=$("tags");box.replaceChildren();
+ workingTags.forEach((tag,index)=>{
+  const chip=document.createElement("span");chip.className="chip";chip.append(document.createTextNode(tag));
+  const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label",tag+"を削除");
+  remove.addEventListener("click",()=>applyTagChange(workingTags.filter((_,tagIndex)=>tagIndex!==index)));chip.append(remove);box.append(chip);
+ });
+ if(!workingTags.length){const n=document.createElement("span");n.className="muted";n.textContent="タグはありません";box.append(n)}
+}
+function selectPhoto(path){
+ if(dirty&&!confirm("未保存の変更があります。破棄して別の写真を開きますか？"))return;
+ selected=photos.find(p=>p.path===path);workingTags=[...selected.tags];savedTags=[...selected.tags];resetTagHistory(workingTags);
+ $("preview").hidden=false;$("preview").src=selected.thumbnailUrl;$("preview").alt=selected.alt||selected.fileName;
+ $("selectedName").textContent=selected.path;$("position").textContent=selected.folderPath||"root";
+ renderTags();markDirty();renderGallery();$("newTag").value="";
+}
+function addTag(){
+ if(!selected)return;
+ const tags=parseTagInput($("newTag").value);
+ if(!tags.length)return;
+ if(tags.some(tag=>tag.length>80))return alert("タグは1件につき80文字以内で入力してください。");
+ const additions=tags.filter(tag=>!workingTags.includes(tag));
+ if(!additions.length){
+  setStatus("入力したタグはすべて登録済みです",dirty?"dirty":"");
+  return;
+ }
+ if(workingTags.length+additions.length>100)return alert("1枚の写真に登録できるタグは100件までです。");
+ applyTagChange([...workingTags,...additions]);
+ $("newTag").value="";
+ $("newTag").focus();
+ setStatus(additions.length+"件のタグを追加しました。保存してください。","dirty");
+}
+$("addTag").addEventListener("click",addTag);$("newTag").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();addTag()}});
+$("undo").addEventListener("click",undoTagChange);
+$("redo").addEventListener("click",redoTagChange);
+document.addEventListener("keydown",event=>{
+ const target=event.target;
+ const isEditing=target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName));
+ if(isEditing||!(event.ctrlKey||event.metaKey))return;
+ const key=event.key.toLowerCase();
+ if(key==="z"&&event.shiftKey){event.preventDefault();redoTagChange()}
+ else if(key==="z"){event.preventDefault();undoTagChange()}
+ else if(key==="y"){event.preventDefault();redoTagChange()}
+});
+$("search").addEventListener("input",renderGallery);
+$("bulkTag").addEventListener("input",updateBulkToolbar);
+$("clearSelection").addEventListener("click",()=>{
+ selectedPaths.clear();
+ $("bulkTag").value="";
+ $("bulkStatus").textContent="";
+ $("bulkStatus").className="bulk-status";
+ renderGallery();
+});
+async function addBulkTag(){
+ if(!selectedPaths.size||bulkSaving)return;
+ if(dirty){
+  $("bulkStatus").textContent="先に右側の個別編集を保存してください。";
+  $("bulkStatus").className="bulk-status error";
+  return;
+ }
+ const tags=parseTagInput($("bulkTag").value);
+ if(!tags.length)return;
+ if(tags.length>100||tags.some(tag=>tag.length>80)){alert("タグは1件につき80文字以内、合計100件まで入力できます。");return}
+ const tagLabel=tags.length<=3?"「"+tags.join("」「")+"」":"「"+tags.slice(0,3).join("」「")+"」ほか"+tags.length+"件";
+ if(bulkMode==="remove"&&!confirm("選択した"+selectedPaths.size+"枚の写真から、"+tagLabel+"を削除しますか？\n削除したタグは「一括操作を元に戻す」で復元できます。"))return;
+ bulkSaving=true;
+ $("bulkStatus").textContent=bulkMode==="add"?"選択した写真にタグを追加しています…":"選択した写真からタグを削除しています…";
+ $("bulkStatus").className="bulk-status";
+ updateBulkToolbar();
+ try{
+  const endpoint=bulkMode==="add"?"/api/tags/bulk":"/api/tags/bulk/remove";
+  const response=await fetch(endpoint,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({paths:[...selectedPaths],tags})
+  });
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"一括操作に失敗しました");
+  if(result.undoToken)bulkUndoToken=result.undoToken;
+  const updatedByPath=new Map(result.updated.map(item=>[item.path,item.tags]));
+  photos.forEach(photo=>{
+   if(updatedByPath.has(photo.path))photo.tags=[...updatedByPath.get(photo.path)];
+  });
+  if(selected&&updatedByPath.has(selected.path)){
+   selected.tags=[...updatedByPath.get(selected.path)];
+   savedTags=[...selected.tags];
+   workingTags=[...selected.tags];
+   resetTagHistory(workingTags);
+   renderTags();
+   markDirty();
+  }
+  renderGallery();
+  const actionLabel=bulkMode==="add"?"追加":"削除";
+  const noChange=bulkMode==="add"?"入力したタグはすべて追加済みです。":"指定したタグが付いている写真はありませんでした。";
+  const message=result.updatedCount
+   ?tagLabel+"を"+result.updatedCount+"枚から"+actionLabel+"しました。"+(result.unchangedCount?" "+result.unchangedCount+"枚は変更ありません。":"")+" 「一括操作を元に戻す」で取り消せます。"
+   :noChange;
+  $("bulkStatus").textContent=message;
+  $("bulkStatus").className="bulk-status";
+  $("bulkTag").value="";
+ }catch(error){
+  $("bulkStatus").textContent=error.message;
+  $("bulkStatus").className="bulk-status error";
+ }finally{
+  bulkSaving=false;
+  updateBulkToolbar();
+ }
+}
+async function undoBulkTag(){
+ if(!bulkUndoToken||bulkUndoing)return;
+ if(dirty){
+  $("bulkStatus").textContent="個別編集を保存または破棄してからUndoしてください。";
+  $("bulkStatus").className="bulk-status error";
+  return;
+ }
+ if(!confirm("直前の一括タグ操作を元に戻しますか？"))return;
+ bulkUndoing=true;
+ $("bulkStatus").textContent="一括操作を取り消しています…";
+ $("bulkStatus").className="bulk-status";
+ updateBulkToolbar();
+ try{
+  const response=await fetch("/api/tags/bulk/undo",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({undoToken:bulkUndoToken})
+  });
+  const result=await response.json();
+  if(!response.ok)throw Object.assign(new Error(result.error||"一括Undoに失敗しました"),{status:response.status});
+  const restoredByPath=new Map(result.restored.map(item=>[item.path,item.tags]));
+  photos.forEach(photo=>{
+   if(restoredByPath.has(photo.path))photo.tags=[...restoredByPath.get(photo.path)];
+  });
+  if(selected&&restoredByPath.has(selected.path)){
+   selected.tags=[...restoredByPath.get(selected.path)];
+   savedTags=[...selected.tags];
+   workingTags=[...selected.tags];
+   resetTagHistory(workingTags);
+   renderTags();
+   markDirty();
+  }
+  bulkUndoToken=null;
+  renderGallery();
+  $("bulkStatus").textContent=result.restoredCount+"枚の一括操作を元に戻しました。";
+  $("bulkStatus").className="bulk-status";
+ }catch(error){
+  if(error.status===409)bulkUndoToken=null;
+  $("bulkStatus").textContent=error.message;
+  $("bulkStatus").className="bulk-status error";
+ }finally{
+  bulkUndoing=false;
+  updateBulkToolbar();
+ }
+}
+$("bulkUndo").addEventListener("click",undoBulkTag);
+$("bulkAdd").addEventListener("click",addBulkTag);
+for(const id of ["photoAlt","photoTitle","photoDescription"])$(id).addEventListener("input",markDirty);
+$("save").addEventListener("click",async()=>{
+ if(!selected||!dirty)return;
+ $("save").disabled=true;setStatus("保存しています…");
+ try{
+  const metadata={alt:$("photoAlt").value,title:$("photoTitle").value,description:$("photoDescription").value};
+  const response=await fetch("/api/tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:selected.path,tags:workingTags,...metadata})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"保存に失敗しました");
+  selected.tags=[...result.tags];savedTags=[...result.tags];workingTags=[...result.tags];
+  Object.assign(selected,metadata);savedMetadata={...metadata};workingMetadata={...metadata};
+  $("preview").alt=metadata.alt||selected.fileName;
+  renderGallery();markDirty();setStatus("保存しました","saved");
+ }catch(error){setStatus(error.message,"dirty");$("save").disabled=false}
+});
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+const preview=$("preview");
+const photoSwipe = new PhotoSwipeLightbox({
+ pswpModule: () => import("/vendor/photoswipe.esm.js"),
+ bgOpacity: 0.92,
+ showHideAnimationType: "zoom",
+});
+photoSwipe.init();
+function openImagePreview(){
+ if(!selected||!preview.naturalWidth||!preview.naturalHeight)return;
+ photoSwipe.loadAndOpen(0,[{
+  src:selected.thumbnailUrl,
+  width:preview.naturalWidth,
+  height:preview.naturalHeight,
+  alt:selected.alt||selected.fileName,
+ }]);
+}
+preview.addEventListener("click",openImagePreview);
+preview.addEventListener("keydown",event=>{
+ if(event.key==="Enter"||event.key===" "){event.preventDefault();openImagePreview()}
+});
+async function init(){
+ try{const response=await fetch("/api/photos");const data=await response.json();if(!response.ok)throw new Error(data.error||"読み込みに失敗しました");photos=data.photos;
+  if(!photos.length){$("gallery").innerHTML='<div class="empty">写真が見つかりません。</div>';$("count").textContent="0 photos";return}
+  renderGallery();selectPhoto(photos[0].path);
+ }catch(error){$("gallery").replaceChildren();const e=document.createElement("div");e.className="empty";e.textContent=error.message;$("gallery").append(e);$("count").textContent="Error"}
+}
+init();
+</script>
+</body>
+</html>
