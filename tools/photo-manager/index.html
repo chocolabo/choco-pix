@@ -31,6 +31,9 @@ h2{font-size:14px;margin:0}.muted{font-size:12px;color:#968d89}
 .bulk-count{font-size:12px;font-weight:700;color:#79495a;white-space:nowrap}
 .bulk-input{flex:1;min-width:140px;width:120px;border:1px solid #e4ddda;border-radius:8px;padding:8px 10px;background:#fff;font:inherit;font-size:12px}
 .bulk-button{padding:8px 11px!important;white-space:nowrap}
+.bulk-undo{border:1px solid #ddcbd1!important;background:#fff!important;color:#79495a!important}
+.bulk-undo:hover:not(:disabled){background:#f8edf1!important;border-color:#bf627d!important}
+.bulk-undo:disabled{opacity:.45;cursor:not-allowed}
 .bulk-status{flex-basis:100%;font-size:11px;color:#827976;line-height:1.4}
 .bulk-status.error{color:#a65a36}
 .photo-head-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -92,6 +95,7 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
  <input class="bulk-input" id="bulkTag" type="text" maxlength="80" placeholder="追加するタグ">
  <button class="primary bulk-button" id="bulkAdd" type="button" disabled>選択写真に追加して保存</button>
  <button class="secondary bulk-button" id="clearSelection" type="button">選択解除</button>
+ <button class="secondary bulk-button bulk-undo" id="bulkUndo" type="button" hidden disabled>↶ 一括追加を元に戻す</button>
  <span class="bulk-status" id="bulkStatus" aria-live="polite"></span>
 </div>
 <div class="gallery" id="gallery"><div class="empty">写真を読み込んでいます…</div></div></section>
@@ -110,7 +114,7 @@ import PhotoSwipeLightbox from "/vendor/photoswipe-lightbox.esm.js";
 const $=(id)=>document.getElementById(id);
 let photos=[],selected=null,workingTags=[],savedTags=[],dirty=false,tagHistory=[],historyIndex=-1;
 const selectedPaths=new Set();
-let bulkSaving=false;
+let bulkSaving=false,bulkUndoing=false,bulkUndoToken=null;
 const setStatus=(text,kind="")=>{$("status").textContent=text;$("status").className="status "+kind;$("save").disabled=!dirty};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function markDirty(){dirty=!same(workingTags,savedTags);setStatus(dirty?"未保存の変更があります":"変更はまだありません",dirty?"dirty":"");updateBulkToolbar()}
@@ -154,13 +158,15 @@ function redoTagChange(){
 function updateBulkToolbar(){
  const toolbar=$("bulkToolbar");
  const count=selectedPaths.size;
- toolbar.hidden=count===0;
+ toolbar.hidden=count===0&&!bulkUndoToken;
  $("bulkCount").textContent=count+"枚選択中";
- $("bulkAdd").disabled=count===0||!$("bulkTag").value.trim()||bulkSaving||dirty;
+ $("bulkAdd").disabled=count===0||!$("bulkTag").value.trim()||bulkSaving||bulkUndoing||dirty;
+ $("bulkUndo").hidden=!bulkUndoToken;
+ $("bulkUndo").disabled=!bulkUndoToken||bulkSaving||bulkUndoing||dirty;
  if(dirty){
-  $("bulkStatus").textContent="右側の個別編集を先に保存してください。";
+  $("bulkStatus").textContent="個別編集を保存または破棄してから一括操作してください。";
   $("bulkStatus").className="bulk-status error";
- }else if($("bulkStatus").textContent==="右側の個別編集を先に保存してください。"){
+ }else if($("bulkStatus").textContent==="個別編集を保存または破棄してから一括操作してください。"){
   $("bulkStatus").textContent="";
   $("bulkStatus").className="bulk-status";
  }
@@ -254,6 +260,7 @@ async function addBulkTag(){
   });
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||"一括追加に失敗しました");
+  if(result.updatedCount>0)bulkUndoToken=result.undoToken;
   const updatedByPath=new Map(result.updated.map(item=>[item.path,item.tags]));
   photos.forEach(photo=>{
    if(updatedByPath.has(photo.path))photo.tags=[...updatedByPath.get(photo.path)];
@@ -268,7 +275,7 @@ async function addBulkTag(){
   }
   renderGallery();
   const message=result.updatedCount
-   ?"「"+tag+"」を"+result.updatedCount+"枚に追加しました。"+(result.unchangedCount?" "+result.unchangedCount+"枚は追加済みです。":"")
+   ?"「"+tag+"」を"+result.updatedCount+"枚に追加しました。"+(result.unchangedCount?" "+result.unchangedCount+"枚は追加済みです。":"")+" 「元に戻す」ボタンで取り消せます。"
    :"選択した写真には、すべて「"+tag+"」が追加済みです。";
   $("bulkStatus").textContent=message;
   $("bulkStatus").className="bulk-status";
@@ -281,6 +288,52 @@ async function addBulkTag(){
   updateBulkToolbar();
  }
 }
+async function undoBulkTag(){
+ if(!bulkUndoToken||bulkUndoing)return;
+ if(dirty){
+  $("bulkStatus").textContent="個別編集を保存または破棄してからUndoしてください。";
+  $("bulkStatus").className="bulk-status error";
+  return;
+ }
+ if(!confirm("直前の一括追加を元に戻しますか？"))return;
+ bulkUndoing=true;
+ $("bulkStatus").textContent="一括追加を取り消しています…";
+ $("bulkStatus").className="bulk-status";
+ updateBulkToolbar();
+ try{
+  const response=await fetch("/api/tags/bulk/undo",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({undoToken:bulkUndoToken})
+  });
+  const result=await response.json();
+  if(!response.ok)throw Object.assign(new Error(result.error||"一括Undoに失敗しました"),{status:response.status});
+  const restoredByPath=new Map(result.restored.map(item=>[item.path,item.tags]));
+  photos.forEach(photo=>{
+   if(restoredByPath.has(photo.path))photo.tags=[...restoredByPath.get(photo.path)];
+  });
+  if(selected&&restoredByPath.has(selected.path)){
+   selected.tags=[...restoredByPath.get(selected.path)];
+   savedTags=[...selected.tags];
+   workingTags=[...selected.tags];
+   resetTagHistory(workingTags);
+   renderTags();
+   markDirty();
+  }
+  bulkUndoToken=null;
+  renderGallery();
+  $("bulkStatus").textContent=result.restoredCount+"枚の一括追加を元に戻しました。";
+  $("bulkStatus").className="bulk-status";
+ }catch(error){
+  if(error.status===409)bulkUndoToken=null;
+  $("bulkStatus").textContent=error.message;
+  $("bulkStatus").className="bulk-status error";
+ }finally{
+  bulkUndoing=false;
+  updateBulkToolbar();
+ }
+}
+$("bulkUndo").addEventListener("click",undoBulkTag);
 $("bulkAdd").addEventListener("click",addBulkTag);
 $("save").addEventListener("click",async()=>{
  if(!selected||!dirty)return;
