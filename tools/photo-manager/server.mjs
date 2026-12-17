@@ -95,7 +95,7 @@ async function addTagToPhotos(body) {
     throw new Error("Select between 1 and 500 photos.");
   }
   if (typeof body.tag !== "string") throw new Error("A tag is required.");
-  const tag = body.tag.normalize("NFKC").replace(/\\s+/g, " ").trim();
+  const tag = body.tag.normalize("NFKC").replace(/\s+/g, " ").trim();
   if (!tag || tag.length > 80) throw new Error("Tags must be 1–80 characters.");
 
   const paths = [...new Set(body.paths.map(safeRelative))];
@@ -154,7 +154,7 @@ async function addTagToPhotos(body) {
     for (const [metaPath, group] of groups) {
       if (!group.changed) continue;
       const tempPath = metaPath + "." + process.pid + ".tmp";
-      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\\n", { encoding: "utf8", mode: 0o600 });
+      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
       staged.push({ metaPath, tempPath });
     }
     for (const item of staged) {
