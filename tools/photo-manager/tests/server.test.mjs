@@ -15,11 +15,14 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const otherImages = path.join(temp, "src", "images", "other");
   const dataDir = path.join(temp, "src", "data");
   const uiDir = path.join(temp, "tools", "photo-manager");
+  const publicDir = path.join(temp, "public");
   const photoSwipeDist = path.join(temp, "node_modules", "photoswipe", "dist");
   await fs.mkdir(images, { recursive: true });
   await fs.mkdir(otherImages, { recursive: true });
   await fs.mkdir(dataDir, { recursive: true });
   await fs.mkdir(uiDir, { recursive: true });
+  await fs.mkdir(publicDir, { recursive: true });
+  await fs.copyFile(path.join(ROOT, "public", "favicon.svg"), path.join(publicDir, "favicon.svg"));
   await fs.mkdir(photoSwipeDist, { recursive: true });
   await fs.writeFile(path.join(photoSwipeDist, "photoswipe.css"), "/* PhotoSwipe test CSS */");
   await fs.writeFile(path.join(photoSwipeDist, "photoswipe-lightbox.esm.js"), "export default class PhotoSwipeLightbox {}");
@@ -52,6 +55,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const page = await fetch(BASE);
   const pageHtml = await page.text();
   assert.ok(pageHtml.includes("Photo Manager | Choco Pix"), "manager HTML should be served");
+  assert.ok(pageHtml.includes('<link rel="icon" type="image/svg+xml" href="/favicon.svg">'), "manager should use the public-site favicon");
   assert.ok(pageHtml.includes('id="themeToggle"'), "theme toggle should be available");
   assert.ok(pageHtml.includes('class="theme-icon theme-icon--moon"'), "theme toggle should use the Lucide moon icon");
   assert.ok(pageHtml.includes('class="theme-icon theme-icon--sun"'), "theme toggle should use the Lucide sun icon");
@@ -82,6 +86,11 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
     assert.match(assetResponse.headers.get("content-type"), new RegExp(expectedType));
     assert.ok((await assetResponse.text()).length > 0);
   }
+  const faviconResponse = await fetch(BASE + "/favicon.svg");
+  assert.equal(faviconResponse.status, 200);
+  assert.match(faviconResponse.headers.get("content-type"), /image\/svg\+xml/);
+  assert.equal(await faviconResponse.text(), await fs.readFile(path.join(publicDir, "favicon.svg"), "utf8"));
+
   const listResponse = await fetch(BASE + "/api/photos");
   const list = await listResponse.json();
   assert.equal(list.photos.length, 2);
