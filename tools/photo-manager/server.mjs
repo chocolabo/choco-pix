@@ -101,8 +101,8 @@ async function addTagToPhotos(body) {
     throw new Error("Enter between 1 and 100 tags.");
   }
   const tags = [...new Set(inputTags
-    .flatMap((value) => value.normalize("NFKC").split(/[,，、\\r\\n]+/))
-    .map((value) => value.replace(/\\s+/g, " ").trim())
+    .flatMap((value) => value.normalize("NFKC").split(/[,，、\r\n]+/))
+    .map((value) => value.replace(/\s+/g, " ").trim())
     .filter(Boolean))];
   if (!tags.length || tags.length > 100 || tags.some((tag) => tag.length > 80)) {
     throw new Error("Tags must contain 1–100 items of 1–80 characters.");
@@ -178,7 +178,7 @@ async function addTagToPhotos(body) {
     for (const [metaPath, group] of groups) {
       if (!group.changed) continue;
       const tempPath = metaPath + "." + process.pid + ".tmp";
-      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\\n", { encoding: "utf8", mode: 0o600 });
+      await fs.writeFile(tempPath, JSON.stringify(group.meta, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
       staged.push({ metaPath, tempPath });
     }
     for (const item of staged) {
