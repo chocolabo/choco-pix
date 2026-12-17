@@ -273,7 +273,7 @@ async function addBulkTag(){
   });
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||"一括追加に失敗しました");
-  bulkUndoToken=result.undoToken||null;
+  if(result.undoToken)bulkUndoToken=result.undoToken;
   const updatedByPath=new Map(result.updated.map(item=>[item.path,item.tags]));
   photos.forEach(photo=>{
    if(updatedByPath.has(photo.path))photo.tags=[...updatedByPath.get(photo.path)];
