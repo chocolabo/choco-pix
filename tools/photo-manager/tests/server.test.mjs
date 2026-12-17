@@ -56,6 +56,10 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   assert.ok(pageHtml.includes('id="bulkToolbar"'), "bulk tag toolbar should be present");
   assert.ok(pageHtml.includes('id="bulkAdd"'), "bulk tag action should be present");
   assert.ok(pageHtml.includes("photo-select"), "photo cards should expose multi-select checkboxes");
+  assert.ok(pageHtml.includes('id="multiSelection"'), "tag editor should have a multi-photo selection view");
+  assert.ok(pageHtml.includes('id="multiSelectionList"'), "multi-photo view should list selected photos");
+  assert.ok(pageHtml.includes("function updateTagEditorSelection()"), "tag editor should switch views based on multi-selection");
+  assert.ok(pageHtml.includes("個別編集に未保存の変更があります"), "multi-selection should not hide unsaved individual edits");
   assert.ok(pageHtml.includes("チェックで複数選択"), "gallery should explain how to select multiple photos");
   assert.ok(pageHtml.includes("function parseTagInput(value)"), "tag inputs should support multiple tags");
   assert.ok(pageHtml.includes("カンマ・改行区切り"), "tag inputs should explain accepted separators");
