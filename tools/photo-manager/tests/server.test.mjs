@@ -31,7 +31,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
     { path: "set/photo.webp", fileName: "photo.webp", folderPath: "set", alt: "test", title: "", description: "", tags: ["old"] },
     { path: "other/photo-2.webp", fileName: "photo-2.webp", folderPath: "other", alt: "second", title: "", description: "", tags: ["bulk"] },
   ]));
-  await fs.writeFile(path.join(uiDir, "index.html"), "<!doctype html><title>Photo Manager test</title>");
+  await fs.copyFile(path.join(ROOT, "tools", "photo-manager", "index.html"), path.join(uiDir, "index.html"));
   await fs.writeFile(path.join(images, "photos.meta.json"), JSON.stringify({
     "photo.webp": { alt: "保存しないalt", title: "title", description: "desc", tags: ["old"], camera: "camera", custom: { keep: true } },
   }, null, 2));
@@ -51,7 +51,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   assert.equal(ready, true, "server should start");
   const page = await fetch(BASE);
   const pageHtml = await page.text();
-  assert.match(pageHtml, /Photo Manager test/);
+  assert.match(pageHtml, /Photo Manager \\| Choco Pix/);
   assert.match(pageHtml, /PhotoSwipeLightbox/);
   assert.ok(pageHtml.includes('id="bulkToolbar"'), "bulk tag toolbar should be present");
   assert.ok(pageHtml.includes('id="bulkAdd"'), "bulk tag action should be present");
