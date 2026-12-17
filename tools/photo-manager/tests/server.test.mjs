@@ -53,6 +53,9 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const pageHtml = await page.text();
   assert.ok(pageHtml.includes("Photo Manager | Choco Pix"), "manager HTML should be served");
   assert.ok(pageHtml.includes('id="themeToggle"'), "theme toggle should be available");
+  assert.ok(pageHtml.includes('class="theme-icon theme-icon--moon"'), "theme toggle should use the Lucide moon icon");
+  assert.ok(pageHtml.includes('class="theme-icon theme-icon--sun"'), "theme toggle should use the Lucide sun icon");
+  assert.ok(!pageHtml.includes('id="themeLabel"'), "theme toggle should not show a text label");
   assert.ok(pageHtml.includes("--page-bg:#f7f6f3;--surface:#fff;--text:#282725;--text-muted:#77736d;--border:#e6e2dc"), "light theme should match the public-site palette");
   assert.ok(pageHtml.includes("--page-bg:#171716;--surface:#222220;--text:#f1efeb;--text-muted:#aaa69e;--border:#393733"), "dark theme should match the public-site palette");
   assert.ok(pageHtml.includes('localStorage.setItem("choco-pix-photo-manager-theme",next)'), "theme choice should persist locally");
