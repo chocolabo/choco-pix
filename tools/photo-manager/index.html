@@ -102,6 +102,7 @@ h2{font-size:14px;margin:0}.muted{font-size:12px;color:var(--text-muted)}
 .multi-selection-item-path{font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .multi-selection-note{margin:auto 0 0;padding:12px 13px;border-radius:9px;background:var(--surface-muted);color:var(--text-muted);font-size:11px;line-height:1.65}
 .preview[hidden]{display:none}.preview{display:block;flex:0 0 auto;width:100%;height:clamp(145px,28vh,210px);min-height:0;aspect-ratio:auto;object-fit:contain;background:var(--preview-bg);border-radius:12px;cursor:zoom-in}
+.metadata-fields{display:grid;gap:8px;flex:0 0 auto;margin:0 0 12px}.metadata-field{display:grid;gap:4px}.metadata-field label{font-size:11px;font-weight:650;color:var(--text-secondary)}.metadata-field input,.metadata-field textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;line-height:1.45}.metadata-field textarea{resize:vertical;min-height:54px;max-height:120px}.metadata-field input:focus-visible,.metadata-field textarea:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
 .selected-name{font-size:12px;color:var(--text-body-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:8px 0 13px;flex:0 0 auto}
 .tags-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}
 .field-label{font-size:12px;font-weight:650;display:block;margin:0;flex:0 0 auto}
@@ -173,6 +174,11 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 <div class="single-photo-editor" id="singlePhotoEditor">
 <img class="preview" id="preview" alt="" role="button" tabindex="0" aria-label="クリックして画像を拡大" title="クリックして拡大" hidden>
 <div class="selected-name" id="selectedName">左側から写真を選択してください。</div>
+<div class="metadata-fields" id="metadataFields">
+ <div class="metadata-field"><label for="photoAlt">Alt（代替テキスト）</label><input id="photoAlt" type="text" maxlength="500" placeholder="写真の内容を簡潔に説明"></div>
+ <div class="metadata-field"><label for="photoTitle">タイトル</label><input id="photoTitle" type="text" maxlength="200" placeholder="写真のタイトル"></div>
+ <div class="metadata-field"><label for="photoDescription">説明文</label><textarea id="photoDescription" maxlength="5000" rows="2" placeholder="写真についての説明"></textarea></div>
+</div>
 <div class="tags-heading"><label class="field-label" for="newTag">Tags</label><div class="history-actions"><button class="history-button" id="undo" type="button" disabled title="Ctrl+Z" aria-label="元に戻す">↶ <span>元に戻す</span></button><button class="history-button" id="redo" type="button" disabled title="Ctrl+Y" aria-label="やり直す">↷ <span>やり直す</span></button></div></div><div class="tags" id="tags"></div>
 <div class="add-row"><textarea id="newTag" rows="2" placeholder="タグを入力（カンマ・改行区切り）"></textarea><button class="primary" id="addTag" type="button">追加</button></div>
 <div class="actions"><span class="status" id="status">変更はまだありません</span><button class="primary" id="save" type="button" disabled>保存</button></div>
@@ -196,7 +202,7 @@ $("themeToggle").addEventListener("click",()=>{
  updateThemeButton();
 });
 updateThemeButton();
-let photos=[],selected=null,workingTags=[],savedTags=[],dirty=false,tagHistory=[],historyIndex=-1;
+let photos=[],selected=null,workingTags=[],savedTags=[],workingMetadata={alt:"",title:"",description:""},savedMetadata={alt:"",title:"",description:""},dirty=false,tagHistory=[],historyIndex=-1;
 const selectedPaths=new Set();
 let bulkSaving=false,bulkUndoing=false,bulkUndoToken=null,bulkMode="add";
 const setStatus=(text,kind="")=>{$("status").textContent=text;$("status").className="status "+kind;$("save").disabled=!dirty};
@@ -204,7 +210,11 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function parseTagInput(value){
  return [...new Set(value.normalize("NFKC").split(/[,，、\r\n]+/).map(tag=>tag.replace(/\s+/g," ").trim()).filter(Boolean))];
 }
-function markDirty(){dirty=!same(workingTags,savedTags);setStatus(dirty?"未保存の変更があります":"変更はまだありません",dirty?"dirty":"");updateBulkToolbar()}
+function markDirty(){
+ workingMetadata={alt:$("photoAlt").value,title:$("photoTitle").value,description:$("photoDescription").value};
+ dirty=!same(workingTags,savedTags)||!same(workingMetadata,savedMetadata);
+ setStatus(dirty?"未保存の変更があります":"変更はまだありません",dirty?"dirty":"");updateBulkToolbar()
+}
 function updateHistoryButtons(){
  $("undo").disabled=historyIndex<=0;
  $("redo").disabled=historyIndex<0||historyIndex>=tagHistory.length-1;
@@ -489,13 +499,18 @@ async function undoBulkTag(){
 }
 $("bulkUndo").addEventListener("click",undoBulkTag);
 $("bulkAdd").addEventListener("click",addBulkTag);
+for(const id of ["photoAlt","photoTitle","photoDescription"])$(id).addEventListener("input",markDirty);
 $("save").addEventListener("click",async()=>{
  if(!selected||!dirty)return;
  $("save").disabled=true;setStatus("保存しています…");
  try{
-  const response=await fetch("/api/tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:selected.path,tags:workingTags})});
+  const metadata={alt:$("photoAlt").value,title:$("photoTitle").value,description:$("photoDescription").value};
+  const response=await fetch("/api/tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:selected.path,tags:workingTags,...metadata})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"保存に失敗しました");
-  selected.tags=[...result.tags];savedTags=[...result.tags];workingTags=[...result.tags];dirty=false;renderGallery();markDirty();setStatus("保存しました","saved");
+  selected.tags=[...result.tags];savedTags=[...result.tags];workingTags=[...result.tags];
+  Object.assign(selected,metadata);savedMetadata={...metadata};workingMetadata={...metadata};
+  $("preview").alt=metadata.alt||selected.fileName;
+  renderGallery();markDirty();setStatus("保存しました","saved");
  }catch(error){setStatus(error.message,"dirty");$("save").disabled=false}
 });
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
