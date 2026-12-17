@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { spawn } from "node:child_process";
+import fs from "node:fs/promises";
+import path from "node:path";
+import os from "node:os";
+
+const ROOT = path.resolve(import.meta.dirname, "../..");
+const PORT = 4400 + Math.floor(Math.random() * 500);
+const BASE = "http://127.0.0.1:" + PORT;
+
+test("Photo Manager serves local UI, photos and image files and saves tags without losing metadata", async (t) => {
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "choco-pix-manager-"));
+  const images = path.join(temp, "src", "images", "set");
+  const dataDir = path.join(temp, "src", "data");
+  const uiDir = path.join(temp, "tools", "photo-manager");
+  await fs.mkdir(images, { recursive: true });
+  await fs.mkdir(dataDir, { recursive: true });
+  await fs.mkdir(uiDir, { recursive: true });
+  const imageBytes = Buffer.from("fake image bytes");
+  await fs.writeFile(path.join(images, "photo.webp"), imageBytes);
+  await fs.writeFile(path.join(dataDir, "photos.generated.json"), JSON.stringify([
+    { path: "set/photo.webp", fileName: "photo.webp", folderPath: "set", alt: "test", title: "", description: "", tags: ["old"] },
+  ]));
+  await fs.writeFile(path.join(uiDir, "index.html"), "<!doctype html><title>Photo Manager test</title>");
+  await fs.writeFile(path.join(images, "photos.meta.json"), JSON.stringify({
+    "photo.webp": { alt: "保存しないalt", title: "title", description: "desc", tags: ["old"], camera: "camera", custom: { keep: true } },
+  }, null, 2));
+  const testServer = path.join(temp, "server.mjs");
+  const serverSource = await fs.readFile(path.join(ROOT, "tools", "photo-manager", "server.mjs"), "utf8");
+  await fs.writeFile(testServer, serverSource.replace('const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");', `const ROOT = ${JSON.stringify(temp)};`));
+  const child = spawn(process.execPath, [testServer], { env: { ...process.env, PHOTO_MANAGER_PORT: String(PORT) }, stdio: "ignore" });
+  t.after(async () => { child.kill(); await fs.rm(temp, { recursive: true, force: true }); });
+  let ready = false;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try { const response = await fetch(BASE); if (response.ok) { ready = true; break; } } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.equal(ready, true, "server should start");
+  const page = await fetch(BASE);
+  assert.match(await page.text(), /Photo Manager test/);
+  const listResponse = await fetch(BASE + "/api/photos");
+  const list = await listResponse.json();
+  assert.equal(list.photos.length, 1);
+  assert.equal(list.photos[0].thumbnailUrl, "/image/set%2Fphoto.webp");
+  const imageResponse = await fetch(BASE + "/image/set%2Fphoto.webp");
+  assert.equal(Buffer.from(await imageResponse.arrayBuffer()).toString(), "fake image bytes");
+
+  const saveResponse = await fetch(BASE + "/api/tags", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ path: "set/photo.webp", tags: ["new", "new", "  second  "] }),
+  });
+  assert.equal(saveResponse.status, 200);
+  assert.deepEqual((await saveResponse.json()).tags, ["new", "second"]);
+  const saved = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
+  assert.equal(saved["photo.webp"].alt, "保存しないalt");
+  assert.equal(saved["photo.webp"].camera, "camera");
+  assert.deepEqual(saved["photo.webp"].custom, { keep: true });
+  assert.deepEqual(saved["photo.webp"].tags, ["new", "second"]);
+
+  const traversal = await fetch(BASE + "/api/tags", {
+    method: "POST", headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ path: "../outside.webp", tags: ["bad"] }),
+  });
+  assert.equal(traversal.status, 400);
+  const crossOrigin = await fetch(BASE + "/api/tags", {
+    method: "POST", headers: { "Content-Type": "application/json", Origin: "http://example.com" },
+    body: JSON.stringify({ path: "set/photo.webp", tags: ["bad"] }),
+  });
+  assert.equal(crossOrigin.status, 403);
+});
