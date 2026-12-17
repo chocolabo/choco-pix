@@ -36,7 +36,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   ]));
   await fs.copyFile(path.join(ROOT, "tools", "photo-manager", "index.html"), path.join(uiDir, "index.html"));
   await fs.writeFile(path.join(images, "photos.meta.json"), JSON.stringify({
-    "photo.webp": { alt: "保存しないalt", title: "title", description: "desc", tags: ["old"], camera: "camera", custom: { keep: true } },
+    "photo.webp": { alt: "更新したalt", title: "title", description: "desc", tags: ["old"], camera: "camera", custom: { keep: true } },
   }, null, 2));
   await fs.writeFile(path.join(otherImages, "photos.meta.json"), JSON.stringify({
     "photo-2.webp": { alt: "2枚目のalt", title: "second title", description: "second description", tags: ["bulk"], camera: "camera 2" },
@@ -143,7 +143,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   assert.deepEqual(bulkResult.updated[0], { path: "set/photo.webp", tags: ["new", "second", "bulk", "travel", "landscape", "sunset"], addedTags: ["bulk", "travel", "landscape", "sunset"] });
   assert.deepEqual(bulkResult.updated[1], { path: "other/photo-2.webp", tags: ["bulk", "travel", "landscape", "sunset"], addedTags: ["travel", "landscape", "sunset"] });
   const updatedMeta = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
-  assert.equal(updatedMeta["photo.webp"].alt, "保存しないalt");
+  assert.equal(updatedMeta["photo.webp"].alt, "更新したalt");
   assert.equal(updatedMeta["photo.webp"].camera, "camera");
   assert.deepEqual(updatedMeta["photo.webp"].custom, { keep: true });
   assert.deepEqual(updatedMeta["photo.webp"].tags, ["new", "second", "bulk", "travel", "landscape", "sunset"]);
@@ -192,7 +192,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   ]);
   const restoredMeta = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
   assert.deepEqual(restoredMeta["photo.webp"].tags, ["new", "second"]);
-  assert.equal(restoredMeta["photo.webp"].alt, "保存しないalt");
+  assert.equal(restoredMeta["photo.webp"].alt, "更新したalt");
   assert.equal(restoredMeta["photo.webp"].camera, "camera");
   assert.deepEqual(restoredMeta["photo.webp"].custom, { keep: true });
   const untouchedMeta = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
@@ -221,7 +221,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   ]);
   const removedFirstMeta = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
   assert.deepEqual(removedFirstMeta["photo.webp"].tags, ["second"]);
-  assert.equal(removedFirstMeta["photo.webp"].alt, "保存しないalt");
+  assert.equal(removedFirstMeta["photo.webp"].alt, "更新したalt");
   assert.equal(removedFirstMeta["photo.webp"].camera, "camera");
   assert.deepEqual(removedFirstMeta["photo.webp"].custom, { keep: true });
   const removedSecondMeta = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
