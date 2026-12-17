@@ -67,6 +67,9 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   assert.ok(pageHtml.includes('localStorage.setItem("choco-pix-photo-manager-theme",next)'), "theme choice should persist locally");
   assert.ok(pageHtml.includes('window.matchMedia?.("(prefers-color-scheme: dark)")'), "initial theme should follow the system preference");
   assert.match(pageHtml, /PhotoSwipeLightbox/);
+  assert.ok(pageHtml.includes('id="photoAlt"') && pageHtml.includes('id="photoTitle"') && pageHtml.includes('id="photoDescription"'), "photo metadata fields should be available");
+  assert.ok(pageHtml.includes('...metadata'), "metadata fields should be included in the save request");
+  assert.ok(pageHtml.includes('function markDirty()'), "metadata edits should participate in dirty tracking");
   assert.ok(pageHtml.includes('id="bulkToolbar"'), "bulk tag toolbar should be present");
   assert.ok(pageHtml.includes('id="bulkAdd"'), "bulk tag action should be present");
   assert.ok(pageHtml.includes('id="bulkModeAdd"'), "bulk add mode should be available");
@@ -108,16 +111,25 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const saveResponse = await fetch(BASE + "/api/tags", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: BASE },
-    body: JSON.stringify({ path: "set/photo.webp", tags: ["new", "new", "  second  "] }),
+    body: JSON.stringify({ path: "set/photo.webp", tags: ["new", "new", "  second  "], alt: "更新したalt", title: "更新タイトル", description: "更新した説明文" }),
   });
   assert.equal(saveResponse.status, 200);
-  assert.deepEqual((await saveResponse.json()).tags, ["new", "second"]);
+  const savedResponse = await saveResponse.json();
+  assert.deepEqual(savedResponse.tags, ["new", "second"]);
   const saved = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
-  assert.equal(saved["photo.webp"].alt, "保存しないalt");
+  assert.equal(saved["photo.webp"].alt, "更新したalt");
+  assert.equal(saved["photo.webp"].title, "更新タイトル");
+  assert.equal(saved["photo.webp"].description, "更新した説明文");
   assert.equal(saved["photo.webp"].camera, "camera");
   assert.deepEqual(saved["photo.webp"].custom, { keep: true });
   assert.deepEqual(saved["photo.webp"].tags, ["new", "second"]);
 
+  const invalidMetadataResponse = await fetch(BASE + "/api/tags", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({ path: "set/photo.webp", tags: ["new"], alt: "x".repeat(501) }),
+  });
+  assert.equal(invalidMetadataResponse.status, 400);
   const bulkResponse = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: BASE },
