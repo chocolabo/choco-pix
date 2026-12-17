@@ -2,6 +2,9 @@
 
 Choco Pixは、Astro製の静的フォトギャラリーです。写真を追加するだけで一覧を生成し、検索・絞り込み・拡大表示ができます。
 
+<img width="1200" height="630" alt="choco-pix" src="https://github.com/user-attachments/assets/efcf15a8-c181-4229-8b9a-96c6e1eacd1b" />
+
+
 ## セットアップ
 
 Node.js 22.23.4以上とnpmが必要です。
