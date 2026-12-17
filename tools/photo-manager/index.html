@@ -311,7 +311,7 @@ function renderGallery(){
   const img=document.createElement("img");img.loading="lazy";img.src=photo.thumbnailUrl;img.alt=photo.alt||photo.fileName;
   const name=document.createElement("span");name.className="name";name.textContent=photo.fileName;
   b.append(img,name);b.addEventListener("click",()=>{if(selectedPaths.size>1)return;selectPhoto(photo.path)});
-  const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.className="photo-select";checkbox.checked=selectedPaths.has(photo.path);checkbox.setAttribute("aria-label",photo.fileName+"を一括タグ追加の対象にする");
+  const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.className="photo-select";checkbox.checked=selectedPaths.has(photo.path);checkbox.setAttribute("aria-label",photo.fileName+"を一括タグ操作の対象にする");
   if(checkbox.checked)card.classList.add("is-bulk-selected");
   checkbox.addEventListener("change",()=>{
    const wasMulti=selectedPaths.size>1;
