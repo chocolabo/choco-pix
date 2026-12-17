@@ -91,23 +91,23 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const bulkResponse = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: BASE },
-    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["bulk", "travel", "landscape"] }),
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["bulk, travel", "landscape\nsunset"] }),
   });
   assert.equal(bulkResponse.status, 200);
   const bulkResult = await bulkResponse.json();
   assert.equal(bulkResult.updatedCount, 2);
   assert.equal(bulkResult.unchangedCount, 0);
-  assert.deepEqual(bulkResult.tags, ["bulk", "travel", "landscape"]);
-  assert.deepEqual(bulkResult.updated[0], { path: "set/photo.webp", tags: ["new", "second", "bulk", "travel", "landscape"], addedTags: ["bulk", "travel", "landscape"] });
-  assert.deepEqual(bulkResult.updated[1], { path: "other/photo-2.webp", tags: ["bulk", "travel", "landscape"], addedTags: ["travel", "landscape"] });
+  assert.deepEqual(bulkResult.tags, ["bulk", "travel", "landscape", "sunset"]);
+  assert.deepEqual(bulkResult.updated[0], { path: "set/photo.webp", tags: ["new", "second", "bulk", "travel", "landscape", "sunset"], addedTags: ["bulk", "travel", "landscape", "sunset"] });
+  assert.deepEqual(bulkResult.updated[1], { path: "other/photo-2.webp", tags: ["bulk", "travel", "landscape", "sunset"], addedTags: ["travel", "landscape", "sunset"] });
   const updatedMeta = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
   assert.equal(updatedMeta["photo.webp"].alt, "保存しないalt");
   assert.equal(updatedMeta["photo.webp"].camera, "camera");
   assert.deepEqual(updatedMeta["photo.webp"].custom, { keep: true });
-  assert.deepEqual(updatedMeta["photo.webp"].tags, ["new", "second", "bulk", "travel", "landscape"]);
+  assert.deepEqual(updatedMeta["photo.webp"].tags, ["new", "second", "bulk", "travel", "landscape", "sunset"]);
   const unchangedMeta = JSON.parse(await fs.readFile(path.join(otherImages, "photos.meta.json"), "utf8"));
   assert.equal(unchangedMeta["photo-2.webp"].alt, "2枚目のalt");
-  assert.deepEqual(unchangedMeta["photo-2.webp"].tags, ["bulk", "travel", "landscape"]);
+  assert.deepEqual(unchangedMeta["photo-2.webp"].tags, ["bulk", "travel", "landscape", "sunset"]);
 
   const repeatedBulkResponse = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
