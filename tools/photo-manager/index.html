@@ -102,8 +102,16 @@ h2{font-size:14px;margin:0}.muted{font-size:12px;color:var(--text-muted)}
 .multi-selection-item-path{font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .multi-selection-note{margin:auto 0 0;padding:12px 13px;border-radius:9px;background:var(--surface-muted);color:var(--text-muted);font-size:11px;line-height:1.65}
 .preview[hidden]{display:none}.preview{display:block;flex:0 0 auto;width:100%;height:clamp(145px,28vh,210px);min-height:0;aspect-ratio:auto;object-fit:contain;background:var(--preview-bg);border-radius:12px;cursor:zoom-in}
-.metadata-fields{display:grid;gap:8px;flex:0 0 auto;margin:0 0 12px}.metadata-field{display:grid;gap:4px}.metadata-field label{font-size:11px;font-weight:650;color:var(--text-secondary)}.metadata-field input,.metadata-field textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;line-height:1.45}.metadata-field textarea{resize:vertical;min-height:54px;max-height:120px}.metadata-field input:focus-visible,.metadata-field textarea:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
-.selected-name{font-size:12px;color:var(--text-body-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:8px 0 13px;flex:0 0 auto}
+.selected-name{font-size:12px;color:var(--text-body-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:8px 0 10px;flex:0 0 auto}
+.editor-tabs{display:flex;gap:6px;flex:0 0 auto;padding:0 0 9px;border-bottom:1px solid var(--border-soft)}
+.editor-tab{border:1px solid transparent;border-radius:8px;padding:7px 13px;background:transparent;color:var(--text-muted);font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.editor-tab[aria-selected="true"]{border-color:var(--border-accent-soft);background:var(--chip-bg);color:var(--accent-text)}
+.editor-tab:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
+.editor-tab-content{display:flex;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 3px 4px 0}
+.editor-tab-panel{width:100%;min-width:0}
+.editor-tab-panel[hidden]{display:none}
+.metadata-fields{display:grid;align-content:start;gap:10px}
+.metadata-field{display:grid;gap:4px}.metadata-field label{font-size:11px;font-weight:650;color:var(--text-secondary)}.metadata-field input,.metadata-field textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;line-height:1.45}.metadata-field textarea{resize:vertical;min-height:72px;max-height:160px}.metadata-field input:focus-visible,.metadata-field textarea:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
 .tags-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}
 .field-label{font-size:12px;font-weight:650;display:block;margin:0;flex:0 0 auto}
 .history-actions{display:flex;align-items:center;gap:7px}
@@ -131,6 +139,8 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
  .gallery{max-height:52vh;min-height:180px;flex:none;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
  .editor{position:static;overflow:visible;min-height:0}
  .single-photo-editor{flex:none;overflow:visible}
+ .editor-tab-content{display:block;overflow:visible;min-height:0}
+ .editor-tab-panel{width:100%}
  .multi-selection{flex:none}
  .multi-selection-list{max-height:40vh}
  .preview{height:auto;max-height:min(42vh,320px);min-height:170px;aspect-ratio:16/9}
@@ -174,13 +184,22 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 <div class="single-photo-editor" id="singlePhotoEditor">
 <img class="preview" id="preview" alt="" role="button" tabindex="0" aria-label="クリックして画像を拡大" title="クリックして拡大" hidden>
 <div class="selected-name" id="selectedName">左側から写真を選択してください。</div>
-<div class="metadata-fields" id="metadataFields">
- <div class="metadata-field"><label for="photoAlt">Alt（代替テキスト）</label><input id="photoAlt" type="text" maxlength="500" placeholder="写真の内容を簡潔に説明"></div>
- <div class="metadata-field"><label for="photoTitle">タイトル</label><input id="photoTitle" type="text" maxlength="200" placeholder="写真のタイトル"></div>
- <div class="metadata-field"><label for="photoDescription">説明文</label><textarea id="photoDescription" maxlength="5000" rows="2" placeholder="写真についての説明"></textarea></div>
+<div class="editor-tabs" role="tablist" aria-label="写真の編集項目">
+ <button class="editor-tab" id="tagsTab" type="button" role="tab" aria-selected="true" aria-controls="tagsPanel">タグ</button>
+ <button class="editor-tab" id="metadataTab" type="button" role="tab" aria-selected="false" aria-controls="metadataPanel" tabindex="-1">写真情報</button>
 </div>
-<div class="tags-heading"><label class="field-label" for="newTag">Tags</label><div class="history-actions"><button class="history-button" id="undo" type="button" disabled title="Ctrl+Z" aria-label="元に戻す">↶ <span>元に戻す</span></button><button class="history-button" id="redo" type="button" disabled title="Ctrl+Y" aria-label="やり直す">↷ <span>やり直す</span></button></div></div><div class="tags" id="tags"></div>
-<div class="add-row"><textarea id="newTag" rows="2" placeholder="タグを入力（カンマ・改行区切り）"></textarea><button class="primary" id="addTag" type="button">追加</button></div>
+<div class="editor-tab-content">
+ <section class="editor-tab-panel" id="tagsPanel" role="tabpanel" aria-labelledby="tagsTab">
+  <div class="tags-heading"><label class="field-label" for="newTag">Tags</label><div class="history-actions"><button class="history-button" id="undo" type="button" disabled title="Ctrl+Z" aria-label="元に戻す">↶ <span>元に戻す</span></button><button class="history-button" id="redo" type="button" disabled title="Ctrl+Y" aria-label="やり直す">↷ <span>やり直す</span></button></div></div>
+  <div class="tags" id="tags"></div>
+  <div class="add-row"><textarea id="newTag" rows="2" placeholder="タグを入力（カンマ・改行区切り）"></textarea><button class="primary" id="addTag" type="button">追加</button></div>
+ </section>
+ <section class="editor-tab-panel metadata-fields" id="metadataPanel" role="tabpanel" aria-labelledby="metadataTab" hidden>
+  <div class="metadata-field"><label for="photoAlt">Alt（代替テキスト）</label><input id="photoAlt" type="text" maxlength="500" placeholder="写真の内容を簡潔に説明"></div>
+  <div class="metadata-field"><label for="photoTitle">タイトル</label><input id="photoTitle" type="text" maxlength="200" placeholder="写真のタイトル"></div>
+  <div class="metadata-field"><label for="photoDescription">説明文</label><textarea id="photoDescription" maxlength="5000" rows="2" placeholder="写真についての説明"></textarea></div>
+ </section>
+</div>
 <div class="actions"><span class="status" id="status">変更はまだありません</span><button class="primary" id="save" type="button" disabled>保存</button></div>
 </div>
 </div></section>
@@ -287,6 +306,26 @@ function setBulkMode(mode){
 }
 $("bulkModeAdd").addEventListener("click",()=>setBulkMode("add"));
 $("bulkModeRemove").addEventListener("click",()=>setBulkMode("remove"));
+function setEditorTab(tab){
+ const metadata=tab==="metadata";
+ $("tagsTab").setAttribute("aria-selected",String(!metadata));
+ $("metadataTab").setAttribute("aria-selected",String(metadata));
+ $("tagsTab").tabIndex=metadata?-1:0;
+ $("metadataTab").tabIndex=metadata?0:-1;
+ $("tagsPanel").hidden=metadata;
+ $("metadataPanel").hidden=!metadata;
+}
+for(const [id,tab] of [["tagsTab","tags"],["metadataTab","metadata"]]){
+ $(id).addEventListener("click",()=>setEditorTab(tab));
+ $(id).addEventListener("keydown",event=>{
+  if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
+  event.preventDefault();
+  const next=tab==="tags"?"metadata":"tags";
+  setEditorTab(next);
+  $(next==="tags"?"tagsTab":"metadataTab").focus();
+ });
+}
+setEditorTab("tags");
 function updateTagEditorSelection(){
  const count=selectedPaths.size;
  const isMulti=count>1;
