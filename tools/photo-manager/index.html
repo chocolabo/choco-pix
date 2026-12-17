@@ -326,7 +326,7 @@ function getTagUsage(){
  return [...usage.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ja"));
 }
 function insertSuggestedTag(tag){
- const target=selectedPaths.size>1?$("bulkTag"):selected?$("newTag"):null;
+ const target=selectedPaths.size>0?$("bulkTag"):selected?$("newTag"):null;
  if(!target)return;
  const current=parseTagInput(target.value);
  if(current.includes(tag))return;
