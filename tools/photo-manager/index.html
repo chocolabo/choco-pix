@@ -69,6 +69,10 @@ h2{font-size:14px;margin:0}.muted{font-size:12px;color:var(--text-muted)}
 .bulk-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border-soft);background:var(--surface-accent);flex:0 0 auto}
 .bulk-toolbar[hidden]{display:none}
 .bulk-count{font-size:12px;font-weight:700;color:var(--accent-text);white-space:nowrap}
+.bulk-mode{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+.bulk-mode-button{border:0;border-radius:6px;padding:6px 10px;background:transparent;color:var(--text-muted);font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.bulk-mode-button[aria-pressed="true"]{background:var(--secondary-bg);color:var(--text)}
+.bulk-mode-button:focus-visible{outline:2px solid #bf627d;outline-offset:2px}
 .bulk-input{flex:1;min-width:140px;width:120px;min-height:40px;max-height:64px;resize:vertical;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;line-height:1.4}
 .bulk-button{padding:8px 11px!important;white-space:nowrap}
 .bulk-undo{border:1px solid var(--border-button)!important;background:var(--surface)!important;color:var(--accent-text)!important}
@@ -150,10 +154,11 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
 <section class="panel"><div class="panel-head"><h2>Photos</h2><div class="photo-head-info"><span class="muted" id="count">Loading…</span><span class="photo-select-hint">チェックで複数選択</span></div></div>
 <div class="bulk-toolbar" id="bulkToolbar" hidden>
  <span class="bulk-count" id="bulkCount">0枚選択中</span>
+ <div class="bulk-mode" role="group" aria-label="一括タグ操作"><button class="bulk-mode-button" id="bulkModeAdd" type="button" aria-pressed="true">追加</button><button class="bulk-mode-button" id="bulkModeRemove" type="button" aria-pressed="false">削除</button></div>
  <textarea class="bulk-input" id="bulkTag" rows="2" placeholder="追加するタグ（カンマ・改行区切り）"></textarea>
  <button class="primary bulk-button" id="bulkAdd" type="button" disabled>選択写真に追加して保存</button>
  <button class="secondary bulk-button" id="clearSelection" type="button">選択解除</button>
- <button class="secondary bulk-button bulk-undo" id="bulkUndo" type="button" hidden disabled>↶ 一括追加を元に戻す</button>
+ <button class="secondary bulk-button bulk-undo" id="bulkUndo" type="button" hidden disabled>↶ 一括操作を元に戻す</button>
  <span class="bulk-status" id="bulkStatus" aria-live="polite"></span>
 </div>
 <div class="gallery" id="gallery"><div class="empty">写真を読み込んでいます…</div></div></section>
@@ -162,7 +167,7 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:10px 14px;fon
  <div class="multi-selection-summary"><div class="multi-selection-icon" aria-hidden="true">▧</div><div><strong class="multi-selection-count" id="multiSelectionCount" aria-live="polite">複数の写真を選択中</strong><p class="multi-selection-description">個別の画像編集ではなく、複数画像の一括操作モードです。選択中の画像を確認してください。</p></div></div>
  <div class="multi-selection-heading">選択中の写真</div>
  <div class="multi-selection-list" id="multiSelectionList"></div>
- <p class="multi-selection-note">タグの一括追加は左側上部の入力欄から行えます。個別編集に戻るには、選択を1枚まで減らしてください。</p>
+ <p class="multi-selection-note">タグの一括追加・削除は左側上部の入力欄から行えます。個別編集に戻るには、選択を1枚まで減らしてください。</p>
 </div>
 <div class="single-photo-editor" id="singlePhotoEditor">
 <img class="preview" id="preview" alt="" role="button" tabindex="0" aria-label="クリックして画像を拡大" title="クリックして拡大" hidden>
@@ -192,7 +197,7 @@ $("themeToggle").addEventListener("click",()=>{
 updateThemeButton();
 let photos=[],selected=null,workingTags=[],savedTags=[],dirty=false,tagHistory=[],historyIndex=-1;
 const selectedPaths=new Set();
-let bulkSaving=false,bulkUndoing=false,bulkUndoToken=null;
+let bulkSaving=false,bulkUndoing=false,bulkUndoToken=null,bulkMode="add";
 const setStatus=(text,kind="")=>{$("status").textContent=text;$("status").className="status "+kind;$("save").disabled=!dirty};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function parseTagInput(value){
@@ -242,6 +247,8 @@ function updateBulkToolbar(){
  toolbar.hidden=count===0&&!bulkUndoToken;
  $("bulkCount").textContent=count+"枚選択中";
  $("bulkAdd").disabled=count===0||!$("bulkTag").value.trim()||bulkSaving||bulkUndoing||dirty;
+ $("bulkModeAdd").setAttribute("aria-pressed",String(bulkMode==="add"));
+ $("bulkModeRemove").setAttribute("aria-pressed",String(bulkMode==="remove"));
  $("bulkUndo").hidden=!bulkUndoToken;
  $("bulkUndo").disabled=!bulkUndoToken||bulkSaving||bulkUndoing||dirty;
  if(dirty){
@@ -251,8 +258,21 @@ function updateBulkToolbar(){
   $("bulkStatus").textContent="";
   $("bulkStatus").className="bulk-status";
  }
- $("bulkAdd").textContent=bulkSaving?"保存中…":"選択写真に追加して保存";
+ $("bulkAdd").textContent=bulkSaving?"保存中…":(bulkMode==="add"?"選択写真に追加して保存":"選択写真から削除して保存");
 }
+
+function setBulkMode(mode){
+ if(mode!=="add"&&mode!=="remove")return;
+ if(bulkMode===mode)return;
+ bulkMode=mode;
+ $("bulkTag").value="";
+ $("bulkTag").placeholder=mode==="add"?"追加するタグ（カンマ・改行区切り）":"削除するタグ（カンマ・改行区切り）";
+ $("bulkStatus").textContent="";
+ $("bulkStatus").className="bulk-status";
+ updateBulkToolbar();
+}
+$("bulkModeAdd").addEventListener("click",()=>setBulkMode("add"));
+$("bulkModeRemove").addEventListener("click",()=>setBulkMode("remove"));
 function updateTagEditorSelection(){
  const count=selectedPaths.size;
  const isMulti=count>1;
@@ -372,18 +392,21 @@ async function addBulkTag(){
  const tags=parseTagInput($("bulkTag").value);
  if(!tags.length)return;
  if(tags.length>100||tags.some(tag=>tag.length>80)){alert("タグは1件につき80文字以内、合計100件まで入力できます。");return}
+ const tagLabel=tags.length<=3?"「"+tags.join("」「")+"」":"「"+tags.slice(0,3).join("」「")+"」ほか"+tags.length+"件";
+ if(bulkMode==="remove"&&!confirm("選択した"+selectedPaths.size+"枚の写真から、"+tagLabel+"を削除しますか？\\n削除したタグは「一括操作を元に戻す」で復元できます。"))return;
  bulkSaving=true;
- $("bulkStatus").textContent="選択した写真にタグを追加しています…";
+ $("bulkStatus").textContent=bulkMode==="add"?"選択した写真にタグを追加しています…":"選択した写真からタグを削除しています…";
  $("bulkStatus").className="bulk-status";
  updateBulkToolbar();
  try{
-  const response=await fetch("/api/tags/bulk",{
+  const endpoint=bulkMode==="add"?"/api/tags/bulk":"/api/tags/bulk/remove";
+  const response=await fetch(endpoint,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({paths:[...selectedPaths],tags})
   });
   const result=await response.json();
-  if(!response.ok)throw new Error(result.error||"一括追加に失敗しました");
+  if(!response.ok)throw new Error(result.error||"一括操作に失敗しました");
   if(result.undoToken)bulkUndoToken=result.undoToken;
   const updatedByPath=new Map(result.updated.map(item=>[item.path,item.tags]));
   photos.forEach(photo=>{
@@ -398,10 +421,11 @@ async function addBulkTag(){
    markDirty();
   }
   renderGallery();
-  const tagLabel=tags.length<=3?"「"+tags.join("」「")+"」": "「"+tags.slice(0,3).join("」「")+"」ほか"+tags.length+"件";
+  const actionLabel=bulkMode==="add"?"追加":"削除";
+  const noChange=bulkMode==="add"?"入力したタグはすべて追加済みです。":"指定したタグが付いている写真はありませんでした。";
   const message=result.updatedCount
-   ?tagLabel+"を"+result.updatedCount+"枚に追加しました。"+(result.unchangedCount?" "+result.unchangedCount+"枚はすべて追加済みです。":"")+" 「元に戻す」ボタンで取り消せます。"
-   :"選択した写真には、入力したタグはすべて追加済みです。";
+   ?tagLabel+"を"+result.updatedCount+"枚から"+actionLabel+"しました。"+(result.unchangedCount?" "+result.unchangedCount+"枚は変更ありません。":"")+" 「一括操作を元に戻す」で取り消せます。"
+   :noChange;
   $("bulkStatus").textContent=message;
   $("bulkStatus").className="bulk-status";
   $("bulkTag").value="";
@@ -420,9 +444,9 @@ async function undoBulkTag(){
   $("bulkStatus").className="bulk-status error";
   return;
  }
- if(!confirm("直前の一括追加を元に戻しますか？"))return;
+ if(!confirm("直前の一括タグ操作を元に戻しますか？"))return;
  bulkUndoing=true;
- $("bulkStatus").textContent="一括追加を取り消しています…";
+ $("bulkStatus").textContent="一括操作を取り消しています…";
  $("bulkStatus").className="bulk-status";
  updateBulkToolbar();
  try{
@@ -447,7 +471,7 @@ async function undoBulkTag(){
   }
   bulkUndoToken=null;
   renderGallery();
-  $("bulkStatus").textContent=result.restoredCount+"枚の一括追加を元に戻しました。";
+  $("bulkStatus").textContent=result.restoredCount+"枚の一括操作を元に戻しました。";
   $("bulkStatus").className="bulk-status";
  }catch(error){
   if(error.status===409)bulkUndoToken=null;
