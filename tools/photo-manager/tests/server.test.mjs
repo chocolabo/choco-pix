@@ -57,6 +57,8 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   assert.ok(pageHtml.includes('id="bulkAdd"'), "bulk tag action should be present");
   assert.ok(pageHtml.includes("photo-select"), "photo cards should expose multi-select checkboxes");
   assert.ok(pageHtml.includes("チェックで複数選択"), "gallery should explain how to select multiple photos");
+  assert.ok(pageHtml.includes("function parseTagInput(value)"), "tag inputs should support multiple tags");
+  assert.ok(pageHtml.includes("カンマ・改行区切り"), "tag inputs should explain accepted separators");
   assert.ok(pageHtml.includes("photoSwipe.loadAndOpen(0,[{"), "PhotoSwipe must receive the slide array as its second argument");
   for (const [asset, expectedType] of [
     ["/vendor/photoswipe.css", "text/css"],
@@ -112,7 +114,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   const repeatedBulkResponse = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: BASE },
-    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["bulk", "travel", "landscape"] }),
+    body: JSON.stringify({ paths: ["set/photo.webp", "other/photo-2.webp"], tags: ["bulk", "travel", "landscape", "sunset"] }),
   });
   assert.equal(repeatedBulkResponse.status, 200);
   const repeatedBulkResult = await repeatedBulkResponse.json();
@@ -126,7 +128,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   });
   assert.equal(invalidBulkResponse.status, 400);
   const afterInvalidBulk = JSON.parse(await fs.readFile(path.join(images, "photos.meta.json"), "utf8"));
-  assert.deepEqual(afterInvalidBulk["photo.webp"].tags, ["new", "second", "bulk", "travel", "landscape"]);
+  assert.deepEqual(afterInvalidBulk["photo.webp"].tags, ["new", "second", "bulk", "travel", "landscape", "sunset"]);
 
   const crossOriginBulk = await fetch(BASE + "/api/tags/bulk", {
     method: "POST",
