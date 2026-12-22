@@ -145,6 +145,14 @@ export const settings: Settings = {
     // 画像の右クリック・ドラッグによる簡単な保存操作を抑制する（完全な保存防止ではありません）
     preventImageDownload: true,
   },
+  robots: {
+    // すべてのクローラーにサイト全体のクロールを許可する（falseの場合はDisallow: /）
+    allowAll: true,
+    // SitemapのURLをrobots.txtに記載するか
+    includeSitemap: true,
+    // 追加のrobots.txtディレクティブ（例: "User-agent: Googlebot", "Disallow: /private/"）
+    customRules: [],
+  },
   theme: {
     // 初期テーマ（system・light・dark）
     default: "system",
