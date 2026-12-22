@@ -69,7 +69,7 @@ Photo Managerは `127.0.0.1` にのみバインドされ、LANやインターネ
 
 ファビコンは画像を `public/` に置き、`site.favicon` にパスを指定します。SVG・PNG・ICO・JPG / JPEG・GIF・WebP・AVIFに対応しています。
 
-配布用テンプレートの初期URLは `https://example.com` です。実際のサイトとして公開する場合は、`src/config/settings.ts` の `site.url` だけを公開URLに変更してください。この値はAstroのサイトURL、サイトマップ、生成される `robots.txt` のSitemap URLに共通して使用されます。
+配布用テンプレートの初期URLは `https://example.com` です。実際のサイトとして公開する場合は、`src/config/settings.ts` の `site.url` だけを公開URLに変更してください。この値はAstroのサイトURL、サイトマップ、生成される `robots.txt` のSitemap URLに共通して使用されます。 `robots` ではクローラーへのクロール許可（`allowAll`）、Sitemap URLの記載（`includeSitemap`）、追加ディレクティブ（`customRules`）を設定できます。
 
 ## チェック・ビルド
 
