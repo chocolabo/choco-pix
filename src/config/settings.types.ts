@@ -103,6 +103,12 @@ export interface SecuritySettings {
   preventImageDownload: boolean;
 }
 
+export interface RobotsSettings {
+  allowAll: boolean;
+  includeSitemap: boolean;
+  customRules: string[];
+}
+
 export interface ThemeSettings {
   default: ThemeMode;
 }
@@ -115,5 +121,6 @@ export interface Settings {
   header: HeaderSettings;
   gallery: GallerySettings;
   security: SecuritySettings;
+  robots: RobotsSettings;
   theme: ThemeSettings;
 }
