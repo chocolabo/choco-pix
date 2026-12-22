@@ -1,15 +1,18 @@
 import { settings } from "~/config/settings";
 
 export function GET() {
-  const sitemapUrl = new URL("/sitemap-index.xml", settings.site.url).toString();
-  const content = [
+  const rules = [
     "User-agent: *",
-    "Allow: /",
-    `Sitemap: ${sitemapUrl}`,
-    "",
-  ].join("\n");
+    settings.robots.allowAll ? "Allow: /" : "Disallow: /",
+    ...settings.robots.customRules,
+  ];
 
-  return new Response(content, {
+  if (settings.robots.includeSitemap) {
+    const sitemapUrl = new URL("/sitemap-index.xml", settings.site.url).toString();
+    rules.push(`Sitemap: ${sitemapUrl}`);
+  }
+
+  return new Response(rules.join("\n") + "\n", {
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
 }
