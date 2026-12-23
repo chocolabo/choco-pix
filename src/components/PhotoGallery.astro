@@ -324,6 +324,13 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     );
   };
 
+  const removeDateFilterUrlParam = () => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("date")) return;
+    url.searchParams.delete("date");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  };
+
   if (searchInput) {
     const params = new URLSearchParams(window.location.search);
     searchInput.value = (params.get("q") ?? "").trim();
@@ -351,6 +358,14 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       ? date
       : null;
   };
+
+  const dateParam = new URLSearchParams(window.location.search).get("date");
+  const parameterDate = dateParam ? parseDateValue(dateParam) : null;
+  if (parameterDate) {
+    const dateValue = toDateValue(parameterDate);
+    if (dateFromInput) dateFromInput.value = dateValue;
+    if (dateToInput) dateToInput.value = dateValue;
+  }
 
   const formatDateLabel = (date: Date) =>
     String(date.getFullYear()) + "/" +
@@ -626,14 +641,21 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   tagSelect?.addEventListener("change", applyFilters);
   cameraSelect?.addEventListener("change", applyFilters);
   lensSelect?.addEventListener("change", applyFilters);
-  dateFromInput?.addEventListener("change", applyFilters);
-  dateToInput?.addEventListener("change", applyFilters);
+  dateFromInput?.addEventListener("change", () => {
+    removeDateFilterUrlParam();
+    applyFilters();
+  });
+  dateToInput?.addEventListener("change", () => {
+    removeDateFilterUrlParam();
+    applyFilters();
+  });
 
   sortSelect?.addEventListener("change", applySorting);
 
   resetButton?.addEventListener("click", () => {
     if (searchInput) searchInput.value = "";
     updateKeywordUrl("");
+    removeDateFilterUrlParam();
     if (tagSelect) tagSelect.value = "";
     if (cameraSelect) cameraSelect.value = "";
     if (lensSelect) lensSelect.value = "";
