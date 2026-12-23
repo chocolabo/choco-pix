@@ -44,7 +44,22 @@ const photoResults = await Promise.all((rawPhotos as PhotoRecord[]).map(async (p
     ratio: source.width / source.height,
   };
 }));
-const photos = photoResults.filter((photo): photo is NonNullable<typeof photo> => photo !== null);
+const photos = photoResults
+  .filter((photo): photo is NonNullable<typeof photo> => photo !== null)
+  .sort((a, b) => {
+    const firstDate = a.takenAt ?? "";
+    const secondDate = b.takenAt ?? "";
+
+    if (firstDate && secondDate) {
+      const dateOrder = secondDate.localeCompare(firstDate);
+      if (dateOrder !== 0) return dateOrder;
+    }
+
+    if (firstDate && !secondDate) return -1;
+    if (!firstDate && secondDate) return 1;
+
+    return 0;
+  });
 const ui = getUiText(settings.ui.language);
 const showHomeHeading =
   settings.home.heading.showEyebrow ||
