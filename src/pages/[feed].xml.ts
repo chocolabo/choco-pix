@@ -114,7 +114,7 @@ export async function GET(context: { site: URL }) {
     return {
       title: displayDate,
       description,
-      link: photoUrl,
+      link: new URL(`/?date=${dateKey}`, context.site).toString(),
       pubDate: getRssPubDate(photo.takenAt!, dateKey),
       content,
     };
