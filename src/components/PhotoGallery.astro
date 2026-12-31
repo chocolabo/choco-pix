@@ -6,6 +6,7 @@ import { getUiText } from "~/config/ui";
 
 interface Photo {
   path: string;
+  folderPath: string;
   fileName: string;
   thumbnailSrc: string;
   lightboxSrc: string;
@@ -186,6 +187,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       data-pswp-width={photo.width}
       data-pswp-height={photo.height}
       data-tags={photo.tags.join("|")}
+      data-folder-path={photo.folderPath}
       data-date={photo.takenAt ? photo.takenAt.slice(0, 10) : ""}
       data-taken-at={photo.takenAt ?? ""}
       data-ratio={photo.ratio}
@@ -329,6 +331,18 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     if (!url.searchParams.has("date")) return;
     url.searchParams.delete("date");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  };
+
+  const initialFolderParams = new URLSearchParams(window.location.search);
+  let folderFilter = initialFolderParams.has("folder")
+    ? initialFolderParams.get("folder") ?? ""
+    : null;
+
+  const removeFolderFilterUrlParam = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("folder");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    folderFilter = null;
   };
 
   if (searchInput) {
@@ -542,6 +556,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
       const matchesTag = !selectedTag || photoTags.includes(selectedTag);
       const matchesCamera = !selectedCamera || link.dataset.camera === selectedCamera;
       const matchesLens = !selectedLens || link.dataset.lens === selectedLens;
+      const matchesFolder = folderFilter === null || (link.dataset.folderPath ?? "") === folderFilter;
       const matchesStartDate = !dateFrom || (photoDate !== "" && photoDate >= dateFrom);
       const matchesEndDate = !dateTo || (photoDate !== "" && photoDate <= dateTo);
       const isMatch =
@@ -549,6 +564,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
         matchesTag &&
         matchesCamera &&
         matchesLens &&
+        matchesFolder &&
         matchesStartDate &&
         matchesEndDate;
 
@@ -656,6 +672,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
     if (searchInput) searchInput.value = "";
     updateKeywordUrl("");
     removeDateFilterUrlParam();
+    removeFolderFilterUrlParam();
     if (tagSelect) tagSelect.value = "";
     if (cameraSelect) cameraSelect.value = "";
     if (lensSelect) lensSelect.value = "";
