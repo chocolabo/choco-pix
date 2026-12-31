@@ -86,7 +86,7 @@ test("Photo Manager serves local UI, photos and image files and saves tags witho
   assert.ok(pageHtml.includes("個別編集に未保存の変更があります"), "multi-selection should not hide unsaved individual edits");
   assert.ok(pageHtml.includes("チェックで複数選択"), "gallery should explain how to select multiple photos");
   assert.ok(pageHtml.includes("function parseTagInput(value)"), "tag inputs should support multiple tags");
-  assert.ok(pageHtml.includes("function getTagUsage()"), "tag usage should be calculated from photos");
+  assert.ok(pageHtml.includes("function renderTags()"), "selected photo tags should be rendered in the tag editor");
   assert.ok(pageHtml.includes("カンマ・改行区切り"), "tag inputs should explain accepted separators");
   assert.ok(pageHtml.includes("photoSwipe.loadAndOpen(0,[{"), "PhotoSwipe must receive the slide array as its second argument");
   for (const [asset, expectedType] of [
