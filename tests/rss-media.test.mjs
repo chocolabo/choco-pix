@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMediaContent } from "../src/lib/rss-media.ts";
+import { createMediaContent, MEDIA_RSS_NAMESPACE } from "../src/lib/rss-media.ts";
+
+test("uses the Media RSS namespace URI", () => {
+  assert.equal(MEDIA_RSS_NAMESPACE, "http://search.yahoo.com/mrss/");
+});
 
 test("creates Media RSS image metadata for a photo URL", () => {
   assert.equal(
