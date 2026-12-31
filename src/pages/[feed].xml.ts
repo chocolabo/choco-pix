@@ -3,6 +3,7 @@ import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import { settings } from "~/config/settings";
 import photos from "~/data/photos.generated.json";
+import { createMediaContent, MEDIA_RSS_NAMESPACE } from "~/lib/rss-media";
 
 export function getStaticPaths() {
   return settings.site.rssEnabled ? [{ params: { feed: "rss" } }] : [];
@@ -117,6 +118,7 @@ export async function GET(context: { site: URL }) {
       link: new URL(`/?date=${dateKey}`, context.site).toString(),
       pubDate: getRssPubDate(photo.takenAt!, dateKey),
       content,
+      customData: createMediaContent(imageUrl),
     };
   }));
 
@@ -125,6 +127,9 @@ export async function GET(context: { site: URL }) {
     description: settings.site.description,
     site: context.site,
     items,
+    xmlns: {
+      media: MEDIA_RSS_NAMESPACE,
+    },
     customData: `<language>${settings.site.lang}</language>`,
   });
 }
