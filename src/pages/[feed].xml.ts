@@ -135,7 +135,7 @@ export async function GET(context: { site: URL }) {
       ? new URL(optimizedImage.src, context.site).toString()
       : null;
     const folderUrl = new URL(
-      "/?folder=" + encodeURIComponent(folderPath),
+      "/?folder=" + encodeURIComponent(folderPath).replaceAll("%2F", "/"),
       context.site,
     ).toString();
     const photoDescription = photo
