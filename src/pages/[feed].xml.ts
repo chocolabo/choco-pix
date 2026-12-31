@@ -11,6 +11,7 @@ export function getStaticPaths() {
 
 type Photo = {
   path: string;
+  folderPath: string;
   takenAt: string | null;
   alt: string;
   title: string;
@@ -70,25 +71,58 @@ function escapeHtml(value: string): string {
 }
 
 export async function GET(context: { site: URL }) {
-  const seenDates = new Set<string>();
+  const folders = new Map<string, Photo[]>();
 
-  const selectedPhotos = (photos as Photo[])
-    .map((photo) => {
-      const dateKey = getCaptureDateKey(photo.takenAt);
-      if (!dateKey) return null;
-      return { dateKey, photo };
+  for (const photo of photos as Photo[]) {
+    const folderPath = photo.folderPath ?? "";
+    const folderPhotos = folders.get(folderPath) ?? [];
+    folderPhotos.push(photo);
+    folders.set(folderPath, folderPhotos);
+  }
+
+  const selectedFolders = [...folders.entries()]
+    .map(([folderPath, folderPhotos]) => {
+      const sortedPhotos = [...folderPhotos].sort((a, b) => {
+        const firstDate = getCaptureDateKey(a.takenAt);
+        const secondDate = getCaptureDateKey(b.takenAt);
+
+        if (firstDate && secondDate) {
+          const dateOrder = secondDate.localeCompare(firstDate);
+          if (dateOrder !== 0) return dateOrder;
+        }
+
+        if (firstDate) return -1;
+        if (secondDate) return 1;
+        return a.path.localeCompare(b.path, "ja");
+      });
+
+      const photo = sortedPhotos[0];
+      return {
+        folderPath,
+        folderPhotos,
+        photo,
+        dateKey: photo ? getCaptureDateKey(photo.takenAt) : null,
+      };
     })
-    .filter((item): item is { dateKey: string; photo: Photo } => item !== null)
-    .filter(({ dateKey }) => {
-      if (seenDates.has(dateKey)) return false;
-      seenDates.add(dateKey);
-      return true;
+    .sort((a, b) => {
+      if (a.dateKey && b.dateKey) {
+        const dateOrder = b.dateKey.localeCompare(a.dateKey);
+        if (dateOrder !== 0) return dateOrder;
+      }
+      if (a.dateKey) return -1;
+      if (b.dateKey) return 1;
+      return a.folderPath.localeCompare(b.folderPath, "ja");
     })
-    .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
     .slice(0, settings.site.rssLimit);
 
-  const items = await Promise.all(selectedPhotos.map(async ({ dateKey, photo }) => {
-    const image = imageMap.get(photo.path);
+  const items = await Promise.all(selectedFolders.map(async ({
+    folderPath,
+    folderPhotos,
+    photo,
+    dateKey,
+  }) => {
+    const folderLabel = folderPath || "ルートフォルダ";
+    const image = photo ? imageMap.get(photo.path) : null;
     const optimizedImage = image
       ? await getImage({
           src: image,
@@ -100,23 +134,28 @@ export async function GET(context: { site: URL }) {
     const imageUrl = optimizedImage
       ? new URL(optimizedImage.src, context.site).toString()
       : null;
-    const photoUrl = imageUrl ?? new URL("/", context.site).toString();
-    const displayDate = dateKey.replaceAll("-", "/");
-    const description =
-      photo.alt.trim() ||
-      photo.title.trim() ||
-      photo.description.trim() ||
-      `${displayDate}に撮影した写真`;
+    const folderUrl = new URL(
+      "/?folder=" + encodeURIComponent(folderPath),
+      context.site,
+    ).toString();
+    const photoDescription = photo
+      ? photo.alt.trim() || photo.title.trim() || photo.description.trim() || folderLabel + "の写真"
+      : folderLabel + "の写真";
+    const description = photoDescription + "（" + folderPhotos.length + "枚）";
 
     const content = imageUrl
-      ? `<p>${escapeHtml(description)}</p><p><a href="${photoUrl}"><img src="${imageUrl}" alt="${escapeHtml(description)}" /></a></p>`
-      : `<p>${escapeHtml(description)}</p>`;
+      ? "<p>" + escapeHtml(description) + "</p><p><a href=\"" + folderUrl +
+        "\"><img src=\"" + imageUrl + "\" alt=\"" + escapeHtml(photoDescription) +
+        "\" /></a></p>"
+      : "<p>" + escapeHtml(description) + "</p>";
 
     return {
-      title: displayDate,
+      title: folderLabel,
       description,
-      link: new URL(`/?date=${dateKey}`, context.site).toString(),
-      pubDate: getRssPubDate(photo.takenAt!, dateKey),
+      link: folderUrl,
+      ...(dateKey && photo?.takenAt
+        ? { pubDate: getRssPubDate(photo.takenAt, dateKey) }
+        : {}),
       content,
       customData: createMediaContent(imageUrl),
     };
@@ -130,6 +169,6 @@ export async function GET(context: { site: URL }) {
     xmlns: {
       media: MEDIA_RSS_NAMESPACE,
     },
-    customData: `<language>${settings.site.lang}</language>`,
+    customData: "<language>" + settings.site.lang + "</language>",
   });
 }
