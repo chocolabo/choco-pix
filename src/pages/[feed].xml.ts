@@ -3,7 +3,7 @@ import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import { settings } from "~/config/settings";
 import photos from "~/data/photos.generated.json";
-import { createMediaContent } from "~/lib/rss-media";
+import { createMediaContent, MEDIA_RSS_NAMESPACE } from "~/lib/rss-media";
 
 export function getStaticPaths() {
   return settings.site.rssEnabled ? [{ params: { feed: "rss" } }] : [];
@@ -128,7 +128,7 @@ export async function GET(context: { site: URL }) {
     site: context.site,
     items,
     xmlns: {
-      media: "http://search.yahoo.com/mrss/",
+      media: MEDIA_RSS_NAMESPACE,
     },
     customData: `<language>${settings.site.lang}</language>`,
   });
