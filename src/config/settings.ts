@@ -18,7 +18,7 @@ export const settings: Settings = {
     titleSeparator: "|",
     // RSSフィードを有効にするか
     rssEnabled: true,
-    // RSSに掲載する撮影日の数（1日につき1枚）
+    // RSSに掲載するフォルダ数（1フォルダにつき1件）
     rssLimit: 5,
   },
   ui: {
