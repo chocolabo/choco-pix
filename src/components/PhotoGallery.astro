@@ -178,6 +178,17 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   </div>
 </dialog>
 
+<style is:global>
+  html[data-folder-filter-pending="true"] #photo-gallery {
+    visibility: hidden;
+  }
+</style>
+<script is:inline>
+  if (new URLSearchParams(window.location.search).has("folder")) {
+    document.documentElement.dataset.folderFilterPending = "true";
+  }
+</script>
+
 <div class="photo-gallery" id="photo-gallery" data-prevent-image-download={settings.security.preventImageDownload} data-load-batch-size={settings.gallery.loadBatchSize} data-caption-show-alt={settings.gallery.lightboxCaption.showAlt} data-caption-show-title={settings.gallery.lightboxCaption.showTitle} data-caption-show-description={settings.gallery.lightboxCaption.showDescription} data-caption-show-tags={settings.gallery.lightboxCaption.showTags} data-caption-show-exif={settings.gallery.lightboxCaption.showExif} data-caption-show-exif-date={settings.gallery.lightboxCaption.showExifDate} data-caption-show-exif-camera={settings.gallery.lightboxCaption.showExifCamera} data-caption-show-exif-lens={settings.gallery.lightboxCaption.showExifLens} data-caption-show-exif-aperture={settings.gallery.lightboxCaption.showExifAperture} data-caption-show-exif-shutter-speed={settings.gallery.lightboxCaption.showExifShutterSpeed} data-caption-show-exif-iso={settings.gallery.lightboxCaption.showExifIso} data-date-time-format={settings.gallery.lightboxCaption.dateTimeFormat} data-ui-language={settings.ui.language} style={`--gallery-gap:${settings.gallery.gap}px;--gallery-row-height:${settings.gallery.rowHeight}px`}>
   {photos.map((photo, index) => (
     <a
@@ -685,6 +696,7 @@ const lenses = [...new Set(photos.map((photo) => photo.lens).filter((value): val
   });
 
   applySorting();
+  document.documentElement.removeAttribute("data-folder-filter-pending");
 
   if (supportsInfiniteScroll && loadMoreSentinel) {
     const loadObserver = new IntersectionObserver((entries) => {
